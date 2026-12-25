@@ -37,6 +37,9 @@
     this.offsetY = (cssHeight - this.height * this.scale) / 2;
     this.cssWidth = cssWidth;
     this.cssHeight = cssHeight;
+    if (this.canvas.parentElement) {
+      this.canvas.parentElement.classList.toggle('is-compact', cssWidth < 600);
+    }
   };
 
   /** Prepare the context in logical coordinates and clear the full canvas. */

@@ -822,6 +822,22 @@
     });
     ctx.restore();
 
+    // Impact / brace flash around the anemometer assembly.
+    if (tower.hitFlash > 0 || tower.braceFlash > 0) {
+      var flashColor = tower.hitFlash > 0 ? '#ff7a6b' : P.jadeBright;
+      var flashA = Math.min(1, tower.hitFlash || tower.braceFlash);
+      ctx.save();
+      ctx.globalAlpha = flashA * 0.75;
+      glow(ctx, 0, rotorY, asm.radius + 28,
+        tower.hitFlash > 0 ? 'rgba(255, 122, 107, 0.45)' : 'rgba(124, 240, 195, 0.45)');
+      ctx.strokeStyle = flashColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, rotorY, asm.radius + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   };
 
@@ -1208,6 +1224,196 @@
     ctx.restore();
   };
 
+  /**
+   * Hanging stone counterweights and their debris (drawn before the shadow
+   * veil so stones in dark lanes are properly obscured).
+   */
+  Renderer.drawCounterweights = function (ctx, env) {
+    var H = JA.COUNTERWEIGHT;
+    var items = env.counterweights.items;
+    var time = env.time;
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var tower = env.towers[item.towerIndex];
+      if (!tower) continue;
+      var c = {
+        x: tower.x,
+        y: tower.y - (tower.assembly || JA.ASSEMBLIES[0]).mast * tower.scale
+      };
+      var warning = item.state === 'warning';
+      var falling = item.state === 'falling';
+      var rubble = item.state === 'rubble';
+      var tremor = warning ? Math.sin(time * (16 + item.cracks * 26)) * item.shake : 0;
+      var bx = tower.x + tremor;
+      var by = item.y + (warning ? Math.cos(time * 21) * item.shake * 0.35 : 0);
+      var hoist = rubble && item.timer > H.rubbleTime - 0.5
+        ? (item.timer - (H.rubbleTime - 0.5)) / 0.5 : 0;
+      var drawBlock = !rubble || hoist > 0;
+
+      ctx.save();
+      // Suspension chain and terrace pulley bracket.
+      polygon(ctx, [[tower.x - 30, H.anchorY - 10], [tower.x + 30, H.anchorY - 10],
+        [tower.x + 22, H.anchorY + 4], [tower.x - 22, H.anchorY + 4]], P.stoneDark, P.goldDim, 1.2);
+      ctx.fillStyle = P.gold;
+      ctx.beginPath();
+      ctx.arc(tower.x, H.anchorY + 4, 4, 0, Math.PI * 2);
+      ctx.fill();
+      if (!rubble) {
+        ctx.strokeStyle = warning ? 'rgba(232, 126, 113, 0.8)' : P.goldDim;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        line(ctx, tower.x, H.anchorY + 4, bx, by, ctx.strokeStyle, 2);
+        ctx.setLineDash([]);
+      } else if (hoist > 0) {
+        line(ctx, tower.x, H.anchorY + 4, bx, by, P.goldDim, 2);
+      } else {
+        line(ctx, tower.x, H.anchorY + 4, tower.x + 5, H.anchorY + 26, P.goldDim, 1.5);
+      }
+
+      if (drawBlock) {
+        var displayY = rubble ? H.restY + (1 - hoist) * 80 : by;
+        ctx.globalAlpha = rubble ? hoist : 1;
+        var warnColor = item.cracks > 0.55 ? '#e87e71' : P.gold;
+        if (warning || falling) {
+          glow(ctx, bx, displayY + H.blockHeight / 2, 42 + item.cracks * 22,
+            item.cracks > 0.55 ? 'rgba(232, 126, 113, 0.38)' : 'rgba(232, 204, 134, 0.32)');
+        }
+        if (falling) {
+          for (var s = -1; s <= 1; s++) {
+            line(ctx, bx + s * 14, displayY - 34, bx + s * 14, displayY - 10,
+              'rgba(232, 126, 113, 0.45)', 1.5);
+          }
+        }
+
+        var stoneGrad = ctx.createLinearGradient(bx - 24, displayY, bx + 24, displayY + H.blockHeight);
+        stoneGrad.addColorStop(0, P.stoneLight);
+        stoneGrad.addColorStop(0.55, P.stone);
+        stoneGrad.addColorStop(1, P.stoneDark);
+        var w = H.blockWidth;
+        var h = H.blockHeight;
+        polygon(ctx, [
+          [bx - w / 2, displayY], [bx + w / 2, displayY],
+          [bx + w / 2 - 4, displayY + h], [bx - w / 2 + 4, displayY + h]
+        ], stoneGrad, warning || falling ? warnColor : P.goldDim, warning ? 2 : 1.3);
+        // Carved weight seal and gold binding straps.
+        line(ctx, bx - w / 2 + 4, displayY + 10, bx + w / 2 - 4, displayY + 10, P.goldDim, 1);
+        line(ctx, bx - w / 2 + 5, displayY + h - 9, bx + w / 2 - 5, displayY + h - 9, P.goldDim, 1);
+
+        // Progressive crack network: more lines and hotter colour as warning builds.
+        var crackCount = Math.min(5, Math.max(1, Math.round(item.cracks * 5)));
+        var patterns = [
+          [[-14, 2], [-6, 13], [-11, 24], [-3, h - 3]],
+          [[13, 0], [5, 14], [12, 25], [6, h - 2]],
+          [[-2, 0], [3, 11], [-4, 20]],
+          [[-18, 18], [-8, 22], [-2, 33]],
+          [[18, 16], [8, 21], [1, 31]]
+        ];
+        ctx.strokeStyle = item.cracks > 0.6 ? '#ff8a76' : warnColor;
+        ctx.lineWidth = item.cracks > 0.6 ? 2 : 1.3;
+        for (var k = 0; k < crackCount; k++) {
+          var pts = patterns[k].map(function (p) { return [bx + p[0], displayY + p[1]]; });
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (var p2 = 1; p2 < pts.length; p2++) ctx.lineTo(pts[p2][0], pts[p2][1]);
+          ctx.stroke();
+        }
+        if (warning) {
+          ctx.fillStyle = warnColor;
+          ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(Math.ceil(Math.max(0, H.warningTime - item.timer)) + 's', bx, displayY + h / 2 + 4);
+          ctx.textAlign = 'start';
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Shattered chunks resting near the struck rotor.
+      if (rubble) {
+        var fade = Math.max(0, 1 - item.timer / H.rubbleTime);
+        ctx.globalAlpha = fade;
+        for (var d = 0; d < item.debris.length; d++) {
+          var piece = item.debris[d];
+          var px = c.x + piece.dx;
+          var py = c.y + 18 + piece.dy + (1 - fade) * 8;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(piece.rot);
+          polygon(ctx, [[-piece.size / 2, -piece.size / 2], [piece.size / 2, -piece.size / 3],
+            [piece.size / 3, piece.size / 2], [-piece.size / 2, piece.size / 3]],
+            item.deflected ? P.jadeMid : P.stoneLight, item.deflected ? P.jadeBright : '#e87e71', 1);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+  };
+
+  /**
+   * Telegraph overlay drawn after the spotlight veil so crack warnings remain
+   * legible even when the threatened tower is inside a shadowed lane.
+   */
+  Renderer.drawCounterweightWarnings = function (ctx, env) {
+    var H = JA.COUNTERWEIGHT;
+    var items = env.counterweights.items;
+    var time = env.time;
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (item.state === 'idle') continue;
+      var tower = env.towers[item.towerIndex];
+      if (!tower) continue;
+      var asm = tower.assembly || JA.ASSEMBLIES[0];
+      var c = {
+        x: tower.x,
+        y: tower.y - asm.mast * tower.scale,
+        radius: asm.radius * tower.scale + H.rotorPadding
+      };
+      var active = item.state === 'warning' || item.state === 'falling';
+      var braced = env.player && env.player.selectedIndex === item.towerIndex;
+      var color = braced || item.deflected ? P.jadeBright
+        : (item.state === 'falling' || item.cracks > 0.6) ? '#ff7a6b' : P.gold;
+      var pulse = 0.5 + 0.5 * Math.sin(time * 9);
+
+      ctx.save();
+      if (active) {
+        // Vertical danger lane from the anchor down through the rotor.
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.25 + pulse * 0.25;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 7]);
+        line(ctx, c.x - H.blockWidth / 2, H.anchorY, c.x - H.blockWidth / 2, c.y + c.radius, ctx.strokeStyle, 1.5);
+        line(ctx, c.x + H.blockWidth / 2, H.anchorY, c.x + H.blockWidth / 2, c.y + c.radius, ctx.strokeStyle, 1.5);
+        ctx.setLineDash([]);
+
+        // Pulsing target ring around the rotor hit zone.
+        ctx.globalAlpha = 0.55 + pulse * 0.35;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([9, 6]);
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius + 8 + pulse * 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      }
+
+      var badgeX = c.x + 52 * tower.scale;
+      var badgeY = c.y - 18;
+      roundedRect(ctx, badgeX - 34, badgeY - 11, 68, 22, 8,
+        'rgba(7, 26, 23, 0.92)', color, 1.4);
+      ctx.fillStyle = color;
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      var badgeText = (braced || item.deflected) ? '✓ BRACED'
+        : item.state === 'rubble' ? '✕ IMPACT'
+          : (active ? '⚠ ' + Math.ceil(Math.max(0, H.warningTime - item.timer)) + 's' : '✓ SAFE');
+      ctx.fillText(badgeText, badgeX, badgeY + 3.5);
+      ctx.textAlign = 'start';
+      ctx.restore();
+    }
+  };
+
   /** Master draw call for the full imperial terrace garden scene. */
   Renderer.drawScene = function (ctx, env) {
     var time = env.time;
@@ -1220,10 +1426,12 @@
     Renderer.drawJadeDecorations(ctx, W, H, time);
     Renderer.drawTowers(ctx, env.towers, time);
     if (env.level1) Renderer.drawLevel1Balance(ctx, env);
+    if (env.counterweights) Renderer.drawCounterweights(ctx, env);
     if (env.player) Renderer.drawPlayerIndicators(ctx, env.player, time);
     Renderer.drawForeground(ctx, W, H, time);
     Renderer.drawMotes(ctx, env.motes, time);
     if (env.spotlight) Renderer.drawSpotlight(ctx, env);
+    if (env.counterweights) Renderer.drawCounterweightWarnings(ctx, env);
   };
 
   JA.Renderer = Renderer;

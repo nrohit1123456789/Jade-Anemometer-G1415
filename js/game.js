@@ -16,6 +16,7 @@
     this.onTowersChange = options.onTowersChange || function () {};
     this.onHUDChange = options.onHUDChange || function () {};
     this.onWin = options.onWin || function () {};
+    this.onFrame = options.onFrame || function () {};
     this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
@@ -33,6 +34,7 @@
     this.motes = this.createMotes(JA.SETTINGS.moteCount);
     this.towers = this.decorativeTowers();
     this.player = new JA.Player(this);
+    this.hazards = new JA.CounterweightSystem(this);
 
     this.tick = this.tick.bind(this);
     this.handleResize = this.canvasManager.resize.bind(this.canvasManager);
@@ -112,6 +114,7 @@
     if (next === JA.STATE.MENU || next === JA.STATE.EXITED) {
       this.spotlightActive = false;
       this.spotlightAngle = 0;
+      this.hazards.reset();
       this.towers = this.decorativeTowers();
       this.player.reset();
       this.onTowersChange(this.towers);
@@ -134,6 +137,7 @@
     for (var i = 0; i < this.towers.length; i++) {
       this.towers[i].lit = this.isTowerLit(this.towers[i]);
     }
+    this.hazards.reset();
     this.player.reset();
     this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
@@ -219,6 +223,7 @@
     this.lastFrame = now;
     this.update(dt);
     this.render();
+    this.onFrame();
     requestAnimationFrame(this.tick);
   };
 
@@ -262,6 +267,11 @@
       tower.lit = this.isTowerLit(tower);
     }
     this.player.update(dt);
+    this.hazards.update(dt);
+    for (var h = 0; h < this.towers.length; h++) {
+      if (this.towers[h].hitFlash > 0) this.towers[h].hitFlash = Math.max(0, this.towers[h].hitFlash - dt);
+      if (this.towers[h].braceFlash > 0) this.towers[h].braceFlash = Math.max(0, this.towers[h].braceFlash - dt);
+    }
 
     var w = JA.VIEW.width;
     for (var i = 0; i < this.windStreaks.length; i++) {
@@ -297,7 +307,8 @@
         angle: this.spotlightAngle,
         level: this.selectedLevel,
         lit: this.towers.map(function (t) { return Boolean(t.lit); })
-      } : null
+      } : null,
+      counterweights: this.hazards.active ? this.hazards : null
     });
     cm.endFrame();
   };

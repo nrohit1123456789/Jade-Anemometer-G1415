@@ -38,6 +38,17 @@
       </div>
     </header>
 
+    <!-- Cracking counterweight warning banner (stages 2+) -->
+    <aside id="hazard-banner" class="hazard-banner hidden" role="alert" aria-live="assertive" aria-label="Counterweight warning">
+      <div class="hazard-head">
+        <span id="hazard-icon" class="hazard-icon" aria-hidden="true">⚠</span>
+        <strong id="hazard-name" class="hazard-name">Stone Counterweight</strong>
+        <span id="hazard-timer" class="hazard-timer">2.8s</span>
+      </div>
+      <p id="hazard-message" class="hazard-message">Cracking — select the node to brace.</p>
+      <div class="hazard-track" aria-hidden="true"><span id="hazard-bar" class="hazard-bar"></span></div>
+    </aside>
+
     <!-- Stage 1 step-by-step tutorial coach -->
     <aside id="tutorial-coach" class="tutorial-coach hidden" aria-live="polite" aria-label="Level 1 tutorial">
       <div class="tutorial-head">
@@ -118,7 +129,7 @@
                 <li><span class="gauge-dot gauge-yellow"></span> <strong>Yellow:</strong> within ±12 of target</li>
                 <li><span class="gauge-dot gauge-red"></span> <strong>Red:</strong> more than 12 away</li>
               </ul>
-              <p class="guide-note">Each tower's wind speed comes from its elevation exposure, stage wind and rotor angle (0°–90°); turning the rotor immediately updates the gauge reading and needle. In <strong>Stage 1</strong>, two anemometer nodes share one target: turn each rotor until both gauges read the same wind speed and turn green, then confirm both to finish the lesson. From <strong>Stage 2</strong>, a rotating searchlight beam restricts visibility: towers outside the cone are obscured in shadow, but their rotors and gauges keep running and can still be adjusted.</p>
+              <p class="guide-note">Each tower's wind speed comes from its elevation exposure, stage wind and rotor angle (0°–90°); turning the rotor immediately updates the gauge reading and needle. In <strong>Stage 1</strong>, two anemometer nodes share one target: turn each rotor until both gauges read the same wind speed and turn green, then confirm both to finish the lesson. From <strong>Stage 2</strong>, a rotating searchlight beam restricts visibility: towers outside the cone are obscured in shadow, but their rotors and gauges keep running and can still be adjusted. Cracking stone counterweights also threaten uncalibrated nodes: watch for the warning countdown, then <strong>select (brace)</strong> the threatened tower before impact to deflect the stone safely; otherwise its rotor is jolted off angle.</p>
             </div>
           </div>
         </div>
@@ -247,6 +258,7 @@
   <script src="js/canvas.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/hazards.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

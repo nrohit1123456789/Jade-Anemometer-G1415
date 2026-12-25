@@ -440,10 +440,15 @@
         if (!t) continue;
         var st = this.windStatus(t);
         var inShadow = this.game.spotlightActive && !this.game.isTowerLit(t);
+        var hz = this.game.hazards;
+        var warning = Boolean(hz && hz.active && hz.activeIndex >= 0 &&
+          hz.items[hz.activeIndex].towerIndex === i && hz.items[hz.activeIndex].state === 'warning');
         btn.classList.toggle('is-selected', i === this.selectedIndex);
         btn.classList.toggle('is-calibrated', t.calibrated);
         btn.classList.toggle('is-in-shadow', inShadow);
+        btn.classList.toggle('is-warning', warning);
         btn.dataset.shadow = inShadow ? 'true' : 'false';
+        btn.dataset.warning = warning ? 'true' : 'false';
         btn.setAttribute('aria-pressed', i === this.selectedIndex ? 'true' : 'false');
         btn.title = t.name + (inShadow ? ' (in shadow)' : ' (in beam)');
         var dot = btn.querySelector('.roster-dot');

@@ -75,7 +75,13 @@
       successReadings: document.getElementById('success-readings'),
       successNext: document.getElementById('success-next'),
       successReplay: document.getElementById('success-replay'),
-      successMenu: document.getElementById('success-menu')
+      successMenu: document.getElementById('success-menu'),
+      hazardBanner: document.getElementById('hazard-banner'),
+      hazardIcon: document.getElementById('hazard-icon'),
+      hazardName: document.getElementById('hazard-name'),
+      hazardTimer: document.getElementById('hazard-timer'),
+      hazardMessage: document.getElementById('hazard-message'),
+      hazardBar: document.getElementById('hazard-bar')
     };
 
     var activeModal = null;
@@ -125,6 +131,9 @@
       },
       onWin: function (summary) {
         populateSuccess(summary);
+      },
+      onFrame: function () {
+        updateHazardBanner();
       }
     });
 
@@ -191,6 +200,35 @@
       }
     }
 
+    /* --------------------- counterweight hazard banner ------------------- */
+
+    var lastHazardSig = '';
+    function updateHazardBanner() {
+      var playing = game.state === JA.STATE.PLAYING || game.state === JA.STATE.PAUSED;
+      var status = playing && game.hazards ? game.hazards.status() : null;
+      var banner = status && status.banner;
+      var visible = Boolean(banner);
+      ui.hazardBanner.classList.toggle('hidden', !visible);
+      if (!visible) {
+        lastHazardSig = '';
+        return;
+      }
+      var level = banner.deflected || banner.braced || banner.state === 'rubble' && banner.deflected
+        ? 'safe' : (banner.state === 'warning' ? 'warning' : 'danger');
+      var pct = Math.round(banner.progress * 100);
+      var timer = banner.state === 'warning' ? banner.remaining.toFixed(1) + 's' : (banner.deflected ? '✓' : '!');
+      var sig = [level, banner.name, banner.message, timer, pct].join('|');
+      if (sig === lastHazardSig) return;
+      lastHazardSig = sig;
+      ui.hazardBanner.dataset.level = level;
+      ui.hazardBanner.dataset.state = banner.state;
+      ui.hazardIcon.textContent = level === 'safe' ? '✓' : '⚠';
+      ui.hazardName.textContent = banner.name;
+      ui.hazardTimer.textContent = timer;
+      ui.hazardMessage.textContent = banner.message;
+      ui.hazardBar.style.width = pct + '%';
+    }
+
     /* ------------------------- success screen ---------------------------- */
 
     function populateSuccess(summary) {
@@ -238,6 +276,7 @@
       if (game.state !== JA.STATE.PLAYING) stopButtonHold();
       if (game.state === JA.STATE.WON && game.winSummary) populateSuccess(game.winSummary);
       updateTutorial();
+      updateHazardBanner();
     }
 
     function openModal(name) {

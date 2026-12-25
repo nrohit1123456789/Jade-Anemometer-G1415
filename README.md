@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 11 - Spotlight System** adds a rotating searchlight cone in advanced stages that visually obscures towers outside the beam while their simulation and controls keep working, building on the Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 12 - Counterweight System** adds active cracking stone counterweights with warning states, geometric collision detection and brace-by-selection defence as Stage 2+ hazards, building on the Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -10,6 +10,7 @@ A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 11 - S
 ├── css/
 │   └── style.css       # Responsive jade-and-gold layout and UI styling
 ├── js/
+│   ├── hazards.js      # Cracking counterweight warnings, falling physics and collision detection
 │   ├── config.js       # Logical viewport, palette, states, levels and tuning values
 │   ├── wind.js         # Wind-speed calculation, tower configurations and gauge status
 │   ├── audio.js        # Web Audio API UI chimes and persisted sound preference
@@ -61,6 +62,12 @@ Stage 1 is a single-screen puzzle with two symmetric anemometer nodes (West at 1
 ### Advanced Stages — Rotating Spotlight
 
 From Stage 2 onward, a hanging searchlight sweeps across the terrace (faster in later stages). A shadow veil hides everything outside its golden cone, including each tower's anemometer and gauge; shadowed towers show only a subtle dashed silhouette and an `IN SHADOW` marker, and their roster indicator and HUD gauge reading are masked. Their wind speed, rotor spin, angle adjustments and calibration still run normally, and they can be selected and confirmed while obscured. A `Light: In beam / In shadow` pill in the HUD reflects the selected node's status; the beam freezes while paused and disappears on the menu, Stage 1 and the victory screen.
+
+### Stage 2+ — Cracking Stone Counterweights
+
+Hazard tier 2 introduces hanging stone counterweights above uncalibrated towers (two outer lanes in Stage 2, every tower from Stage 3). Only one stone cracks at a time: hairline fractures spread, the block trembles, a countdown ring and warning badge pierce the spotlight shadow, and a HUD banner shows the threatened node with a progress bar. Selecting that node **braces** it and automatically deflects the falling stone with a jade flash. An unbraced hit is detected by falling-block AABB vs. rotor-circle collision and jolts the rotor 12° (capped/bounced at 0°/90°), forcing realignment; already-calibrated towers are immune.
+
+Fairness rules: a 2.8 s telegraph plus ~0.5 s fall, one active drop at a time, a recovery cooldown, lane clearance from neighbouring towers, no hazard in Stage 1, and pause freezes warning and fall timers.
 
 | Input | Action |
 | :--- | :--- |

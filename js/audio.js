@@ -71,6 +71,9 @@
       confirm: [659.25, 0.14],
       calibrate: [783.99, 0.18],
       error: [220, 0.14],
+      crack: [311.13, 0.16],
+      impact: [146.83, 0.22],
+      brace: [880, 0.18],
       victory: [783.99, 0.30],
       exit: [329.63, 0.20]
     };
@@ -98,6 +101,18 @@
     }
     if (name === 'exit') {
       tone(spec[0] * 0.75, now + 0.10, 0.22, 0.04, 'sine');
+    }
+    if (name === 'crack') {
+      tone(spec[0] * 0.6, now, 0.09, 0.05, 'sawtooth');
+      tone(spec[0] * 0.45, now + 0.08, 0.12, 0.04, 'triangle');
+    }
+    if (name === 'impact') {
+      tone(spec[0], now, 0.20, 0.08, 'sawtooth');
+      tone(spec[0] * 0.5, now + 0.04, 0.24, 0.05, 'sine');
+    }
+    if (name === 'brace') {
+      tone(spec[0], now, 0.12, 0.055, 'sine');
+      tone(spec[0] * 1.25, now + 0.06, 0.16, 0.045, 'triangle');
     }
     if (name === 'victory') {
       var chord = [523.25, 659.25, 783.99, 1046.50];

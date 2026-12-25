@@ -609,6 +609,92 @@ kbd {
 
 /* -------------------------- Ready banner --------------------------------- */
 
+/* ----------------------- Counterweight hazard banner --------------------- */
+
+.hazard-banner {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 56px);
+  left: 50%;
+  z-index: 13;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 28px));
+  padding: 10px 14px;
+  border: 1px solid #e87e71;
+  border-radius: 12px;
+  background: rgba(44, 18, 16, 0.92);
+  box-shadow: 0 0 24px rgba(232, 126, 113, 0.28), var(--shadow);
+  backdrop-filter: blur(8px);
+  animation: hazard-pulse 1.1s ease-in-out infinite;
+}
+
+.hazard-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hazard-icon {
+  color: #ff9a86;
+  font-size: 1rem;
+}
+
+.hazard-name {
+  flex: 1;
+  color: var(--cream);
+  font-size: 0.84rem;
+}
+
+.hazard-timer {
+  color: #ff9a86;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hazard-message {
+  margin: 5px 0 7px;
+  color: var(--gold);
+  font-size: 0.76rem;
+}
+
+.hazard-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 154, 134, 0.16);
+  overflow: hidden;
+}
+
+.hazard-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), #ff7a6b);
+  transition: width 0.08s linear;
+}
+
+.hazard-banner[data-level="safe"] {
+  border-color: var(--jade);
+  background: rgba(10, 42, 34, 0.92);
+  box-shadow: 0 0 20px rgba(124, 240, 195, 0.22), var(--shadow);
+  animation: none;
+}
+
+.hazard-banner[data-level="safe"] .hazard-icon,
+.hazard-banner[data-level="safe"] .hazard-timer,
+.hazard-banner[data-level="safe"] .hazard-message {
+  color: var(--jade);
+}
+
+.hazard-banner[data-level="safe"] .hazard-bar {
+  background: var(--jade);
+}
+
+@keyframes hazard-pulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(232, 126, 113, 0.20), var(--shadow); }
+  50% { box-shadow: 0 0 30px rgba(232, 126, 113, 0.45), var(--shadow); }
+}
+
 /* ------------------------- Stage 1 tutorial coach ------------------------ */
 
 .tutorial-coach {
@@ -1030,6 +1116,18 @@ kbd {
   opacity: 0.9;
 }
 
+.roster-btn.is-warning {
+  border-color: #ff7a6b;
+  color: #ffd0c5;
+  background: rgba(88, 30, 24, 0.78);
+  animation: roster-warn 0.9s ease-in-out infinite;
+}
+
+@keyframes roster-warn {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 122, 107, 0.35); }
+  50% { box-shadow: 0 0 12px rgba(255, 122, 107, 0.65); }
+}
+
 .player-gauge[data-level="shadow"],
 .hud-value[data-level="shadow"] {
   color: var(--muted);
@@ -1079,6 +1177,10 @@ kbd {
 }
 
 /* ------------------------ Responsive tweaks ------------------------------ */
+
+.app-shell.is-compact .hazard-banner {
+  top: calc(max(14px, env(safe-area-inset-top)) + 126px);
+}
 
 @media (max-width: 600px) {
   .hud {

@@ -75,8 +75,8 @@
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
     { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
-    { id: 2, name: 'Rotating Spotlight', difficulty: 'Moderate', towers: 3, description: 'Only towers caught in the turning beam can be calibrated.' },
-    { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind.' },
+    { id: 2, name: 'Rotating Spotlight', difficulty: 'Moderate', towers: 3, description: 'Work within the turning beam while bracing against cracking stone counterweights.' },
+    { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind in the dark.' },
     { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
     { id: 5, name: 'Master Anemometer', difficulty: 'Master', towers: 6, description: 'The full imperial trial: crosswinds, shadow and stone alike.' }
   ]);
@@ -244,6 +244,26 @@
     baseSpeed: 0.42,
     levelSpeedStep: 0.06,
     shadowAlpha: 0.78
+  });
+
+  /**
+   * Cracking stone counterweights (hazard tier 2, active from stage 2 onward).
+   * Only one stone cracks at a time and every drop is telegraphed, so a
+   * collision is always avoidable by selecting (bracing) the threatened node.
+   */
+  JA.COUNTERWEIGHT = Object.freeze({
+    minLevel: 2,
+    anchorY: 118,
+    restY: 206,
+    blockWidth: 48,
+    blockHeight: 44,
+    warningTime: 2.8,
+    fallGravity: 1280,
+    rubbleTime: 1.6,
+    cooldown: 2.8,
+    rotorPadding: 10,
+    impactKnock: 12,
+    initialDelay: 4.0
   });
 
   /** Tuning values for the ambient animation on the title / ready screen. */
