@@ -1225,6 +1225,23 @@
     ctx.restore();
   };
 
+  /** Draw subtle wind particles drifting from each tower. */
+  Renderer.drawWindParticles = function (ctx, particles, time) {
+    ctx.save();
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      var a = p.life;
+      if (a <= 0) continue;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(124, 240, 195, ' + (a * 0.6).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2 + p.wind * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  };
+
   /**
    * Hanging stone counterweights and their debris (drawn before the shadow
    * veil so stones in dark lanes are properly obscured).
@@ -1495,6 +1512,7 @@
     if (env.player) Renderer.drawPlayerIndicators(ctx, env.player, time);
     Renderer.drawForeground(ctx, W, H, time);
     Renderer.drawMotes(ctx, env.motes, time);
+    if (env.windParticles) Renderer.drawWindParticles(ctx, env.windParticles, time);
     if (env.spotlight) Renderer.drawSpotlight(ctx, env);
     if (env.counterweights) Renderer.drawCounterweightWarnings(ctx, env);
     if (env.equalize) Renderer.drawEqualizePlaque(ctx, env);

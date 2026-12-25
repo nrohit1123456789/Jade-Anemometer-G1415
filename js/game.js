@@ -36,6 +36,7 @@
     this.towers = this.decorativeTowers();
     this.player = new JA.Player(this);
     this.hazards = new JA.CounterweightSystem(this);
+    this.windParticles = [];
 
     this.tick = this.tick.bind(this);
     this.handleResize = this.canvasManager.resize.bind(this.canvasManager);
@@ -137,6 +138,23 @@
     this.spotlightAngle = 0;
     for (var i = 0; i < this.towers.length; i++) {
       this.towers[i].lit = this.isTowerLit(this.towers[i]);
+    }
+    // Initialize wind particles Tied to each tower's wind speed.
+    this.windParticles = [];
+    for (var i = 0; i < this.towers.length; i++) {
+      var tower = this.towers[i];
+      var w = JA.Puzzle.speedOf(tower);
+      for (var p = 0; p < 8; p++) {
+        this.windParticles.push({
+          x: tower.x + (Math.random() - 0.5) * 80,
+          y: tower.y + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 0.5 + w * 0.02,
+          vy: (Math.random() - 0.5) * 0.3,
+          life: 1,
+          decay: 0.005 + Math.random() * 0.003,
+          wind: w
+        });
+      }
     }
     this.syncTowers();
     this.hazards.reset();
@@ -322,6 +340,27 @@
     for (var h = 0; h < this.towers.length; h++) {
       if (this.towers[h].hitFlash > 0) this.towers[h].hitFlash = Math.max(0, this.towers[h].hitFlash - dt);
       if (this.towers[h].braceFlash > 0) this.towers[h].braceFlash = Math.max(0, this.towers[h].braceFlash - dt);
+    }
+
+    // Update wind particles tied to each tower's wind.
+    for (var i = 0; i < this.windParticles.length; i++) {
+      var p = this.windParticles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= p.decay * dt;
+      p.vx += (Math.random() - 0.5) * 0.02 * dt;
+      p.vy += (Math.random() - 0.5) * 0.01 * dt;
+      if (p.life <= 0) {
+        // Respawn near a tower
+        var t = this.towers[Math.floor(Math.random() * this.towers.length)];
+        var w = JA.Puzzle.speedOf(t);
+        p.x = t.x + (Math.random() - 0.5) * 80;
+        p.y = t.y + (Math.random() - 0.5) * 40;
+        p.vx = (Math.random() - 0.5) * 0.5 + w * 0.02;
+        p.vy = (Math.random() - 0.5) * 0.3;
+        p.life = 1;
+        p.decay = 0.005 + Math.random() * 0.003;
+      }
     }
 
     var w = JA.VIEW.width;

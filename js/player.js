@@ -458,11 +458,6 @@
       hud.level.textContent = this.game.selectedLevel;
       hud.level.dataset.level = this.game.selectedLevel >= 5 ? 'completed' : '';
     }
-    // Objective text
-    if (hud.objectiveText) {
-      var obj = this.game.objectiveText || this.game.objectiveTextForLevel(this.game.selectedLevel);
-      hud.objectiveText.textContent = obj;
-    }
     hud.confirm.disabled = !tower || tower.calibrated;
     hud.down.disabled = !tower || tower.calibrated;
     hud.up.disabled = !tower || tower.calibrated;
