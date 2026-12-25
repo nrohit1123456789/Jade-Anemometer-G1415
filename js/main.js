@@ -391,6 +391,8 @@
       ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
       if (game.state !== JA.STATE.PLAYING) stopButtonHold();
+      if (ui.hudStage) ui.hudStage.textContent = game.selectedLevel + ' / ' + JA.LEVELS.length;
+      if (ui.hudLevel) ui.hudLevel.textContent = String(game.selectedLevel);
       if (ui.hudObjectiveText) ui.hudObjectiveText.textContent = game.objectiveText || game.objectiveTextForLevel(game.selectedLevel) || '';
       if (game.state === JA.STATE.WON && game.winSummary) populateSuccess(game.winSummary);
       if (game.state === JA.STATE.FAILED && game.failSummary) populateFailure(game.failSummary);
@@ -728,6 +730,71 @@
           game.start();
         }
       }
+    });
+
+    /* ----------------------- canvas mouse controls ------------------------ */
+    function canvasPoint(event) {
+      return game.canvasManager.toLogical(event.clientX, event.clientY);
+    }
+
+    function pickTowerAt(x, y) {
+      var towers = game.towers || [];
+      var best = -1;
+      var bestDist = Infinity;
+      for (var i = 0; i < towers.length; i++) {
+        var t = towers[i];
+        var dx = x - t.x;
+        var dy = y - (t.y - 140 * t.scale);
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var radius = 110 * (t.scale || 1);
+        if (dist < radius && dist < bestDist) {
+          best = i;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
+
+    canvas.addEventListener('click', function (event) {
+      if (game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED) return;
+      var pt = canvasPoint(event);
+      var idx = pickTowerAt(pt.x, pt.y);
+      if (idx >= 0) {
+        game.player.select(idx);
+      }
+    });
+
+    // Drag on canvas to adjust selected tower (supplements player wheel/keyboard controls)
+    var dragState = null;
+    canvas.addEventListener('pointerdown', function (event) {
+      if (game.state !== JA.STATE.PLAYING) return;
+      if (event.button !== 0) return;
+      var pt = canvasPoint(event);
+      var idx = pickTowerAt(pt.x, pt.y);
+      if (idx >= 0) {
+        game.player.select(idx);
+        dragState = { pointerId: event.pointerId, lastY: pt.y, moved: false };
+        canvas.setPointerCapture(event.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', function (event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      var pt = canvasPoint(event);
+      var dy = dragState.lastY - pt.y;
+      if (Math.abs(dy) >= 6) {
+        var steps = Math.trunc(dy / 6);
+        if (steps !== 0) {
+          game.player.adjust(steps * (game.player.fineMode ? 1 : 2));
+          dragState.lastY = pt.y;
+          dragState.moved = true;
+        }
+      }
+    });
+    canvas.addEventListener('pointerup', function (event) {
+      if (dragState && event.pointerId === dragState.pointerId) dragState = null;
+    });
+    canvas.addEventListener('pointercancel', function () {
+      dragState = null;
     });
 
     updateLevelUI();

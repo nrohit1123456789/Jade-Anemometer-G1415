@@ -105,7 +105,7 @@
     this.setState(tower.calibrated ? PS.CALIBRATED : PS.SELECTING);
     if (!silent) {
       Audio.play('select');
-      this.flash('Selected ' + (index + 1) + ' · ' + tower.name + ' (' + (index + 1) + ' / ' + towers.length + ')', 1.2);
+      this.flash('Selected ' + (index + 1) + ' Ã‚Â· ' + tower.name + ' (' + (index + 1) + ' / ' + towers.length + ')', 1.2);
     }
     this.syncHUD();
   };
@@ -126,7 +126,7 @@
   Player.prototype.setFineMode = function (on) {
     this.fineMode = Boolean(on);
     Audio.play('select');
-    this.flash(this.fineMode ? 'Fine control: 1° steps' : 'Standard control: 5° steps', 1.3);
+    this.flash(this.fineMode ? 'Fine control: 1Ã‚Â° steps' : 'Standard control: 5Ã‚Â° steps', 1.3);
     this.syncHUD();
   };
 
@@ -181,14 +181,14 @@
       var hint = JA.Puzzle.turnHint(tower);
       var msg;
       if (this.game.spotlightActive && !this.game.isTowerLit(tower)) {
-        msg = 'Not aligned — the searchlight hides this reading.';
+        msg = 'Not aligned Ã¢â‚¬â€ the searchlight hides this reading.';
       } else if (hint) {
-        msg = 'Not aligned — ' + (hint.direction === 'increase'
-          ? 'turn rotor up about ' + hint.degrees + '°'
-          : 'turn rotor down about ' + hint.degrees + '°') +
+        msg = 'Not aligned Ã¢â‚¬â€ ' + (hint.direction === 'increase'
+          ? 'turn rotor up about ' + hint.degrees + 'Ã‚Â°'
+          : 'turn rotor down about ' + hint.degrees + 'Ã‚Â°') +
           ' to ' + JA.Wind.format(tower.target);
       } else {
-        msg = 'Not aligned — match the green band of ' + JA.Wind.format(tower.target);
+        msg = 'Not aligned Ã¢â‚¬â€ match the green band of ' + JA.Wind.format(tower.target);
       }
       this.flash(msg, 1.7);
       Audio.play('error');
@@ -196,7 +196,7 @@
     }
     if (!JA.Puzzle.canCalibrate(tower, this.towers())) {
       var spreadNow = JA.Puzzle.spreadOf(this.towers());
-      this.flash('Spread too wide — this node is ' + spreadNow.toFixed(1) + ' kt from the others (max ' + JA.Puzzle.maxSpread() + ' kt).', 1.8);
+      this.flash('Spread too wide Ã¢â‚¬â€ this node is ' + spreadNow.toFixed(1) + ' kt from the others (max ' + JA.Puzzle.maxSpread() + ' kt).', 1.8);
       Audio.play('error');
       return false;
     }
@@ -206,9 +206,9 @@
     var allDone = doneCount === this.towers().length;
     this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
     if (allDone) {
-      this.flash('All gauges equalized — stage complete!', 1.8);
+      this.flash('All gauges equalized Ã¢â‚¬â€ stage complete!', 1.8);
     } else {
-      this.flash(tower.name + ' equalized · ' + doneCount + ' / ' + this.towers().length + ' nodes balanced', 1.6);
+      this.flash(tower.name + ' equalized Ã‚Â· ' + doneCount + ' / ' + this.towers().length + ' nodes balanced', 1.6);
     }
     this.syncHUD();
     this.game.evaluateCompletion();
@@ -414,7 +414,7 @@
     hud.status.textContent = labels[this.state] || this.state;
     hud.status.dataset.state = this.state.toLowerCase();
     hud.name.textContent = tower ? tower.name : 'Select a tower';
-    hud.angle.textContent = tower ? Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) : '--°';
+    hud.angle.textContent = tower ? Math.round(tower.angle) + 'Ã‚Â° ' + JA.compassLabel(tower.angle) : '--Ã‚Â°';
     if (hud.angleFill) {
       var pct = tower ? Math.max(0, Math.min(100, (tower.angle / 90) * 100)) : 0;
       hud.angleFill.style.width = pct + '%';
@@ -422,11 +422,11 @@
     }
     if (hud.fine) {
       hud.fine.setAttribute('aria-pressed', this.fineMode ? 'true' : 'false');
-      hud.fine.textContent = this.fineMode ? 'Fine 1°' : 'Standard 5°';
+      hud.fine.textContent = this.fineMode ? 'Fine 1Ã‚Â°' : 'Standard 5Ã‚Â°';
       hud.fine.classList.toggle('is-active', this.fineMode);
     }
-    hud.down.querySelector('.btn-control-step').textContent = this.fineMode ? '1°' : '5°';
-    hud.up.querySelector('.btn-control-step').textContent = this.fineMode ? '1°' : '5°';
+    hud.down.querySelector('.btn-control-step').textContent = this.fineMode ? '1Ã‚Â°' : '5Ã‚Â°';
+    hud.up.querySelector('.btn-control-step').textContent = this.fineMode ? '1Ã‚Â°' : '5Ã‚Â°';
 
     var active = tower || this.towers()[0];
     var status = tower ? this.windStatus(tower) : null;
@@ -435,18 +435,18 @@
     var obscured = Boolean(tower && this.game.spotlightActive && !lit);
     var topWind = document.getElementById('hud-wind');
     if (topWind) {
-      topWind.textContent = obscured ? '?? · ? kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
+      topWind.textContent = obscured ? '-- · -- kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
       topWind.dataset.level = obscured ? 'shadow' : (status ? status.level : 'neutral');
     }
-    hud.wind.textContent = obscured ? '?? · ? kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
-    hud.target.textContent = obscured ? '?? · ? kt' : (active ? JA.Wind.format(active.target) : '--');
+    hud.wind.textContent = obscured ? '-- Â· -- kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
+    hud.target.textContent = obscured ? '-- Â· -- kt' : (active ? JA.Wind.format(active.target) : '--');
     hud.gauge.dataset.level = obscured ? 'shadow' : (status ? status.level : 'neutral');
     hud.gauge.textContent = obscured
-      ? '☾ Obscured — gauge hidden'
+      ? 'â˜¾ Obscured â€” gauge hidden'
       : (status
         ? (status.level === 'green'
-          ? '✓ Aligned (' + JA.Wind.formatDelta(status.delta) + ')'
-          : JA.Wind.formatDelta(status.delta) + (status.delta > 0 ? ' ↓' : ' ↑'))
+          ? 'âœ“ Aligned (' + JA.Wind.formatDelta(status.delta) + ')'
+          : JA.Wind.formatDelta(status.delta) + (status.delta > 0 ? ' â–²' : ' â–¼'))
         : 'No selection');
     if (hud.light) {
       hud.light.classList.toggle('hidden', !this.game.spotlightActive);
