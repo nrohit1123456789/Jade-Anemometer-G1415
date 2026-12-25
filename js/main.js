@@ -238,7 +238,7 @@
       ui.successEyebrow.textContent = isFinal ? 'Imperial Trial Complete' : 'Stage ' + summary.level + ' Cleared';
       ui.successTitle.textContent = summary.equalize ? 'Garden in Balance' : 'Anemometers Calibrated';
       ui.successSubtitle.textContent = summary.equalize
-        ? 'Both wind-speed gauges are equalized within the green band — maximum spread ' + summary.spread.toFixed(1) + ' kt.'
+        ? 'All ' + summary.readings.length + ' wind-speed gauges are equalized within the green band — maximum spread ' + summary.spread.toFixed(1) + ' kt.'
         : 'Every required wind-speed gauge is calibrated and aligned.';
 
       ui.successReadings.innerHTML = '';

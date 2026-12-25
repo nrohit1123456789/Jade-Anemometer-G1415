@@ -1414,6 +1414,69 @@
     }
   };
 
+  /**
+   * Stage 2 multi-node equalization plaque. Drawn above the shadow veil so the
+   * shared target stays legible, but individual readings and spread are hidden
+   * while any node is obscured by the rotating searchlight.
+   */
+  Renderer.drawLevel2Balance = function (ctx, env) {
+    var cfg = env.level2;
+    var towers = env.towers;
+    if (!cfg || !towers || towers.length !== 3) return;
+    var statuses = towers.map(function (t) { return JA.Wind.status(t); });
+    var lit = towers.map(function (t, i) { return t.lit !== false; });
+    var allLit = lit.every(Boolean);
+    var balanced = towers.every(function (t) { return t.calibrated; });
+    var spread = Math.max.apply(null, statuses.map(function (s) { return s.speed; })) -
+      Math.min.apply(null, statuses.map(function (s) { return s.speed; }));
+    var equalized = allLit && spread <= JA.CALIBRATION.greenTolerance * 2;
+    var accent = balanced || equalized ? P.jadeBright
+      : (allLit && spread <= JA.CALIBRATION.yellowTolerance) ? P.gold : '#e87e71';
+
+    var boxW = 476;
+    var boxH = 58;
+    var midX = W / 2;
+    var boxX = midX - boxW / 2;
+    var boxY = 150;
+
+    ctx.save();
+    if (balanced || equalized) glow(ctx, midX, boxY + boxH / 2, 130, 'rgba(124, 240, 195, 0.22)');
+    roundedRect(ctx, boxX, boxY, boxW, boxH, 12, 'rgba(7, 26, 23, 0.94)', accent, 1.8);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.gold;
+    ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(
+      balanced ? 'LESSON COMPLETE · THREE NODES IN HARMONY'
+        : 'STAGE 2 · EQUALIZE 3 NODES · SHARED TARGET ' + Math.round(cfg.target) + ' kt',
+      midX, boxY + 16
+    );
+
+    var chipY = boxY + 24;
+    for (var i = 0; i < 3; i++) {
+      var cx = boxX + 82 + i * 156;
+      var chipColor = !lit[i] ? '#3d4b48'
+        : towers[i].calibrated ? P.jadeBright
+          : statuses[i].level === 'green' ? P.jadeBright
+            : statuses[i].level === 'yellow' ? P.gold : '#e87e71';
+      var label = lit[i] ? (i + 1) + ' · ' + Math.round(statuses[i].speed) + ' kt' : (i + 1) + ' · ☾';
+      roundedRect(ctx, cx - 56, chipY, 112, 19, 6, 'rgba(15, 44, 37, 0.82)', chipColor, 1);
+      ctx.fillStyle = lit[i] ? chipColor : P.goldDim;
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(label, cx, chipY + 13);
+    }
+
+    ctx.fillStyle = accent;
+    ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(
+      allLit
+        ? 'Δ ' + spread.toFixed(1) + ' kt (max 3.0) · ' + statuses.filter(function (s) { return s.level === 'green'; }).length + ' / 3 aligned'
+        : '☾ Spread hidden while a node is in shadow · brace cracking stones',
+      midX, boxY + 53
+    );
+    ctx.textAlign = 'start';
+    ctx.restore();
+  };
+
   /** Master draw call for the full imperial terrace garden scene. */
   Renderer.drawScene = function (ctx, env) {
     var time = env.time;
@@ -1432,6 +1495,7 @@
     Renderer.drawMotes(ctx, env.motes, time);
     if (env.spotlight) Renderer.drawSpotlight(ctx, env);
     if (env.counterweights) Renderer.drawCounterweightWarnings(ctx, env);
+    if (env.level2) Renderer.drawLevel2Balance(ctx, env);
   };
 
   JA.Renderer = Renderer;

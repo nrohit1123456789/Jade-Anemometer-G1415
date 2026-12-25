@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 12 - Counterweight System** adds active cracking stone counterweights with warning states, geometric collision detection and brace-by-selection defence as Stage 2+ hazards, building on the Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 13 - Level 2 Design** builds Stage 2 as an advanced three-node terrace puzzle combining wind-speed equalization, rotating spotlight visibility and active cracking stone counterweights, building on the Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -68,6 +68,10 @@ From Stage 2 onward, a hanging searchlight sweeps across the terrace (faster in 
 Hazard tier 2 introduces hanging stone counterweights above uncalibrated towers (two outer lanes in Stage 2, every tower from Stage 3). Only one stone cracks at a time: hairline fractures spread, the block trembles, a countdown ring and warning badge pierce the spotlight shadow, and a HUD banner shows the threatened node with a progress bar. Selecting that node **braces** it and automatically deflects the falling stone with a jade flash. An unbraced hit is detected by falling-block AABB vs. rotor-circle collision and jolts the rotor 12° (capped/bounced at 0°/90°), forcing realignment; already-calibrated towers are immune.
 
 Fairness rules: a 2.8 s telegraph plus ~0.5 s fall, one active drop at a time, a recovery cooldown, lane clearance from neighbouring towers, no hazard in Stage 1, and pause freezes warning and fall timers.
+
+### Stage 2 — Terrace Equilibrium (Advanced Multi-Node Puzzle)
+
+Stage 2 combines all three systems on three symmetric towers: **West Terrace** (10°), **Jade Terrace** (80°) and **East Terrace** (15°) start well apart (30.6, 79.3 and 22.8 kt) and must all be equalized to one shared **52 kt** target (5°-grid solutions 35°, 50° and 60°). A top equalization plaque shows the shared target, per-node readings for illuminated towers and the live spread; readings and spread are masked whenever any tower is in shadow so the spotlight still governs visibility. Completion requires all three gauges green, confirmed and within a 3.0 kt spread, while the sweeping beam and three cracking counterweights keep pressure on the player.
 
 | Input | Action |
 | :--- | :--- |

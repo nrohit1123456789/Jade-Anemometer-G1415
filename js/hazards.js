@@ -51,9 +51,8 @@
 
     if (!this.active) return;
     var towers = this.game.towers;
-    // Stage 2 introduces two outer counterweights; stage 3+ arms every tower.
+    // Every tower in a hazard stage has its own cracking counterweight lane.
     for (var i = 0; i < towers.length; i++) {
-      if (level === 2 && i !== 0 && i !== towers.length - 1) continue;
       this.items.push({
         towerIndex: i,
         state: 'idle',

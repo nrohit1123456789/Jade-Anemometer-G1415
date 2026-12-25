@@ -75,7 +75,7 @@
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
     { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
-    { id: 2, name: 'Rotating Spotlight', difficulty: 'Moderate', towers: 3, description: 'Work within the turning beam while bracing against cracking stone counterweights.' },
+    { id: 2, name: 'Terrace Equilibrium', difficulty: 'Moderate', towers: 3, description: 'Equalize three nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
     { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind in the dark.' },
     { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
     { id: 5, name: 'Master Anemometer', difficulty: 'Master', towers: 6, description: 'The full imperial trial: crosswinds, shadow and stone alike.' }
@@ -148,6 +148,16 @@
     hint: 'Turn each rotor until both gauges match the shared 35 kt reading.'
   });
 
+  /** Stage 2: advanced multi-node terrace puzzle combining all three systems. */
+  JA.LEVEL2 = Object.freeze({
+    target: 52,
+    nodeNames: ['West Terrace', 'Jade Terrace', 'East Terrace'],
+    baseWinds: [56, 44, 40],
+    startAngles: [10, 80, 15],
+    solutionAngles: [35, 50, 60],
+    hint: 'Match all three gauges to 52 kt while watching the beam and bracing cracking stones.'
+  });
+
   /** Individual jade-tablet anemometer assemblies mounted on each tower. */
   JA.ASSEMBLIES = Object.freeze([
     { seal: 'I',   radius: 40, mast: 198, accent: '#7cf0c3', inlay: '#34b389', phase: 0.0 },
@@ -194,6 +204,30 @@
           calibrated: false
         };
         return tower;
+      });
+    }
+    if (levelId === 2) {
+      var l2Slots = JA.TOWER_SLOTS[3];
+      return l2Slots.map(function (slot, i) {
+        var angle = JA.LEVEL2.startAngles[i];
+        return {
+          id: i + 1,
+          name: JA.LEVEL2.nodeNames[i],
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          baseWind: JA.LEVEL2.baseWinds[i],
+          windConfig: JA.Wind.makeConfig(slot, i, 2),
+          assembly: JA.ASSEMBLIES[i],
+          target: JA.LEVEL2.target,
+          equalize: true,
+          angle: angle,
+          speed: 0.45 + i * 0.05,
+          spin: (angle * Math.PI) / 180,
+          spinRate: 0,
+          tilt: 0,
+          calibrated: false
+        };
       });
     }
     var count = Math.min(6, Math.max(2, levelId + 1));

@@ -146,7 +146,7 @@
   /** Check whether every required gauge is equalized and locked in. */
   Game.prototype.evaluateCompletion = function () {
     if (this.state !== JA.STATE.PLAYING || !this.towers.length) return false;
-    var equalize = this.towers.length === 2 && this.towers[0].equalize;
+    var equalize = this.towers.length >= 2 && this.towers.every(function (t) { return Boolean(t.equalize); });
     var statuses = this.towers.map(function (t) {
       return JA.Wind.status(t);
     });
@@ -303,6 +303,8 @@
       player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null,
       level1: (this.selectedLevel === 1 && this.towers.length === 2 && this.towers[0].equalize)
         ? JA.LEVEL1 : null,
+      level2: (this.selectedLevel === 2 && this.towers.length === 3 && this.towers[0].equalize)
+        ? JA.LEVEL2 : null,
       spotlight: this.spotlightActive ? {
         angle: this.spotlightAngle,
         level: this.selectedLevel,
