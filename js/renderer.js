@@ -879,8 +879,9 @@
     for (var i = 0; i < towers.length; i++) {
       var ct = towers[i];
       if (!ct.calibrated) continue;
+      var cAsm = ct.assembly || JA.ASSEMBLIES[0];
       var bx = ct.x + 48 * ct.scale;
-      var by = ct.y - 202 * ct.scale;
+      var by = ct.y - cAsm.mast * ct.scale;
       glow(ctx, bx, by, 22, 'rgba(124, 240, 195, 0.35)');
       ctx.fillStyle = P.jadeMid;
       ctx.strokeStyle = P.gold;
@@ -904,8 +905,20 @@
     var state = windStatus.level;
     var accent = gaugeColor[state];
     var pulse = 0.6 + 0.4 * Math.sin(time * 3.5);
+    var flash = Math.max(0, Math.min(1, (player.adjustFlash || 0) / JA.CONTROLS.feedbackDuration));
 
     ctx.save();
+    // Immediate ring flare around the rotor whenever the angle changes.
+    if (flash > 0) {
+      var fAsm = tower.assembly || JA.ASSEMBLIES[0];
+      ctx.globalAlpha = flash * 0.75;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2 + flash * 3;
+      ctx.beginPath();
+      ctx.arc(tower.x, tower.y - fAsm.mast * tower.scale, (fAsm.radius * 1.45 + (1 - flash) * 12) * tower.scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     // Animated dashed gold selection ring at the plinth.
     ctx.strokeStyle = tower.calibrated ? P.jadeBright : P.gold;
     ctx.lineWidth = 3;
@@ -932,9 +945,34 @@
     var pw = tw + 30;
     var px = Math.max(8, Math.min(W - pw - 8, tower.x - pw / 2));
     var py = tower.y + 14;
-    roundedRect(ctx, px, py, pw, 28, 14, 'rgba(7, 26, 23, 0.92)', accent, 1.6);
+    roundedRect(ctx, px, py, pw, 28, 14, 'rgba(7, 26, 23, 0.92)', accent, 1.6 + flash * 1.2);
     ctx.fillStyle = accent;
     ctx.fillText(label, px + 15, py + 18);
+
+    // On-canvas 0-90 angle indicator ribbon with live marker.
+    var barX = px + 16;
+    var barY = py + 37;
+    var barW = pw - 32;
+    line(ctx, barX, barY, barX + barW, barY, 'rgba(232, 204, 134, 0.30)', 3);
+    var fillW = barW * (Math.max(0, Math.min(90, tower.angle)) / 90);
+    line(ctx, barX, barY, barX + fillW, barY, accent, 3.5 + flash * 1.5);
+    for (var tick = 0; tick <= 90; tick += 30) {
+      var tx = barX + barW * (tick / 90);
+      line(ctx, tx, barY - 4, tx, barY + 4, P.goldDim, 1);
+    }
+    ctx.fillStyle = P.cream;
+    ctx.beginPath();
+    ctx.arc(barX + fillW, barY, 4 + flash * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = P.goldDim;
+    ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('0°', barX, barY + 15);
+    ctx.textAlign = 'center';
+    ctx.fillText('45°', barX + barW / 2, barY + 15);
+    ctx.textAlign = 'right';
+    ctx.fillText('90°', barX + barW, barY + 15);
+    ctx.textAlign = 'start';
 
     // Live adjustment readout near the rotor when dragging / adjusting.
     if (player.state === JA.PLAYER_STATE.ADJUSTING || player.dragging) {

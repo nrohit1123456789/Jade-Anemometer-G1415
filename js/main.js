@@ -29,6 +29,9 @@
         confirm: document.getElementById('confirm-button'),
         down: document.getElementById('angle-down'),
         up: document.getElementById('angle-up'),
+        fine: document.getElementById('fine-toggle'),
+        angleFill: document.getElementById('angle-fill'),
+        angleMarker: document.getElementById('angle-marker'),
         roster: document.getElementById('tower-roster')
       },
       overlays: {
@@ -65,6 +68,7 @@
       canvas: canvas,
       playerHUD: ui.playerHUD,
       onStateChange: function () {
+        if (game.state !== JA.STATE.PLAYING) game.player.stopHold();
         syncUI();
       },
       onPlayerStateChange: function () {
@@ -114,6 +118,7 @@
       ui.hud.classList.toggle('hidden', game.state === JA.STATE.MENU || game.state === JA.STATE.EXITED);
       ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
+      if (game.state !== JA.STATE.PLAYING) stopButtonHold();
     }
 
     function openModal(name) {
@@ -181,6 +186,45 @@
       var entering = !event.relatedTarget || !btn || !btn.contains(event.relatedTarget);
       if (btn && entering && Audio.ctx && Audio.ctx.state === 'running') Audio.play('hover');
     });
+
+    var holdButton = null;
+    var suppressButtonClick = null;
+
+    function stopButtonHold() {
+      if (holdButton) {
+        holdButton.classList.remove('is-holding');
+        holdButton = null;
+      }
+      game.player.stopHold();
+    }
+
+    global.addEventListener('pointerup', function () {
+      if (holdButton) stopButtonHold();
+    });
+    global.addEventListener('pointercancel', function () {
+      if (holdButton) stopButtonHold();
+    });
+
+    function wireStepButton(button, direction) {
+      button.addEventListener('pointerdown', function (event) {
+        event.preventDefault();
+        holdButton = button;
+        suppressButtonClick = button;
+        button.classList.add('is-holding');
+        game.player.nudge(direction);
+        game.player.startHold(direction);
+      });
+      button.addEventListener('click', function () {
+        if (suppressButtonClick === button) {
+          suppressButtonClick = null;
+          return;
+        }
+        game.player.nudge(direction);
+      });
+      button.addEventListener('pointerleave', function () {
+        if (holdButton === button) stopButtonHold();
+      });
+    }
 
     document.addEventListener('pointerdown', function (event) {
       var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control, .roster-btn');
@@ -257,12 +301,11 @@
       game.returnToMenu();
     });
 
-    ui.playerHUD.down.addEventListener('click', function () {
-      game.player.adjust(-JA.CALIBRATION.step);
-    });
+    wireStepButton(ui.playerHUD.down, -1);
+    wireStepButton(ui.playerHUD.up, 1);
 
-    ui.playerHUD.up.addEventListener('click', function () {
-      game.player.adjust(JA.CALIBRATION.step);
+    ui.playerHUD.fine.addEventListener('click', function () {
+      game.player.setFineMode(!game.player.fineMode);
     });
 
     ui.playerHUD.confirm.addEventListener('click', function () {

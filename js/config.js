@@ -42,6 +42,19 @@
     yellowTolerance: 12
   });
 
+  /** Smooth rotor-control tuning. */
+  JA.CONTROLS = Object.freeze({
+    coarseStep: 5,
+    fineStep: 1,
+    holdDelay: 0.26,
+    holdRate: 28,
+    fineHoldRate: 7,
+    wheelEaseRate: 95,
+    dragSensitivity: 0.36,
+    dragFineSensitivity: 0.16,
+    feedbackDuration: 0.35
+  });
+
   /** Jade-tablet anemometer rotor tuning. */
   JA.ANEMOMETER = Object.freeze({
     minSpin: 0.25,

@@ -86,7 +86,8 @@
               <ul class="guide-list">
                 <li><kbd>Click</kbd> a tower or roster button to select it</li>
                 <li><kbd>Drag</kbd> vertically to turn the rotor</li>
-                <li><kbd>←</kbd> / <kbd>→</kbd> adjust angle in 5° steps</li>
+                <li><kbd>←</kbd> / <kbd>→</kbd> hold to smoothly adjust angle; <kbd>Shift</kbd> or Fine mode for 1°</li>
+                <li><kbd>−</kbd> / <kbd>+</kbd> buttons or mouse wheel adjust the selected rotor</li>
                 <li><kbd>W</kbd> / <kbd>S</kbd> or <kbd>Tab</kbd> cycle towers · <kbd>1</kbd>–<kbd>6</kbd> jump directly</li>
                 <li><kbd>Space</kbd> confirm calibration</li>
                 <li><kbd>P</kbd> / <kbd>Esc</kbd> pause · <kbd>M</kbd> mute</li>
@@ -173,12 +174,27 @@
         <span id="player-gauge" class="player-gauge" data-level="neutral">No selection</span>
       </div>
       <div class="player-controls">
-        <button id="angle-down" class="btn-control" type="button" aria-label="Decrease rotor angle">−</button>
-        <button id="angle-up" class="btn-control" type="button" aria-label="Increase rotor angle">+</button>
+        <div class="angle-stepper" role="group" aria-label="Rotor angle controls">
+          <button id="angle-down" class="btn-control" type="button" aria-label="Decrease rotor angle">
+            <span class="btn-control-glyph" aria-hidden="true">−</span><small class="btn-control-step">5°</small>
+          </button>
+          <button id="angle-up" class="btn-control" type="button" aria-label="Increase rotor angle">
+            <span class="btn-control-glyph" aria-hidden="true">+</span><small class="btn-control-step">5°</small>
+          </button>
+        </div>
+        <button id="fine-toggle" class="btn btn-secondary btn-compact" type="button" aria-pressed="false" title="Toggle 1-degree fine control">Standard 5°</button>
         <button id="confirm-button" class="btn btn-primary btn-compact" type="button">Confirm</button>
       </div>
+      <div class="angle-indicator" aria-hidden="true">
+        <span class="angle-end">0°</span>
+        <div class="angle-track">
+          <div id="angle-fill" class="angle-track-fill"></div>
+          <div id="angle-marker" class="angle-track-marker"></div>
+        </div>
+        <span class="angle-end">90°</span>
+      </div>
       <div id="tower-roster" class="tower-roster" role="group" aria-label="Select a tower"></div>
-      <p class="player-hint">Click tower / 1–6 / W S / Tab select · Drag / A D turn · Shift for 1° · Space confirm · R restart</p>
+      <p class="player-hint">Click tower / 1–6 / W S / Tab select · Hold A D / ← → / − + or drag, wheel to turn · Fine toggle / Shift for 1° · Space confirm · R restart</p>
     </div>
   </div>
 

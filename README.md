@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 7 - Tower Selection** gives every tower its own distinct jade-tablet anemometer assembly, numbered seal badges, a clickable tower roster and mouse/keyboard selection, building on the Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 8 - Rotor Controls** adds smooth continuous angle adjustment, clear increase/decrease step buttons, a fine 1° mode and live angle indicators with immediate visual feedback, building on the Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -50,15 +50,18 @@ Each tower carries its own individual jade-tablet anemometer assembly (roman sea
 
 Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
 
+A 0°–90° angle indicator track in the control bar and on the canvas selection plaque tracks the current rotor position, while a brief color-matched ring flare around the rotor confirms every adjustment.
+
 | Input | Action |
 | :--- | :--- |
 | **Click / tap tower** | Select a tower and begin vertical drag adjustment |
 | **Tower roster buttons** | Jump directly to any tower; dots show its live gauge state |
 | `1`–`6`, `Home` / `End` | Select a tower directly or jump to the first / last tower |
 | `W` / `↑`, `S` / `↓`, `Tab` | Cycle between towers (`Shift+Tab` cycles backward) |
-| **Drag vertically / mouse wheel** | Smoothly turn the selected rotor (0°–90°) |
-| `A` / `←`, `D` / `→` | Adjust rotor angle by 5° (hold `Shift` for 1°) |
-| **− / + buttons** | Adjust the selected rotor by 5° |
+| **Drag vertically / mouse wheel** | Smoothly turn the selected rotor (0°–90°); `Shift` or Fine mode slows drag |
+| `A` / `←`, `D` / `→` | Step by 5°, then hold for smooth continuous rotation (hold `Shift` for 1°) |
+| **− 5° / + 5° buttons** | Click for a 5° step, or press and hold for smooth continuous rotation |
+| **Standard 5° / Fine 1°** | Toggle between 5° and 1° steps for keys, buttons, wheel and drag |
 | `Space` / **Confirm** | Lock in a calibrated tower (green gauge) |
 | `R` | Restart the current stage |
 

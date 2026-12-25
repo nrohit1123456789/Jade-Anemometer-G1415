@@ -8,6 +8,7 @@
   var JA = (global.JadeAnemometer = global.JadeAnemometer || {});
   var PS = JA.PLAYER_STATE;
   var C = JA.CALIBRATION;
+  var CT = JA.CONTROLS;
   var Audio = JA.Audio;
 
   function clampAngle(angle) {
@@ -26,12 +27,18 @@
     this.flashMessage = '';
     this.flashTimer = 0;
     this.lastAdjustSound = 0;
+    this.fineMode = false;
+    this.hold = null;
+    this.wheelTarget = null;
+    this.adjustFlash = 0;
 
     this.onPointerDown = this.onPointerDown.bind(this);
     this.onPointerMove = this.onPointerMove.bind(this);
     this.onPointerUp = this.onPointerUp.bind(this);
     this.onWheel = this.onWheel.bind(this);
     this.onKeyDown = this.onKeyDown.bind(this);
+    this.onKeyUp = this.onKeyUp.bind(this);
+    this.onBlur = this.onBlur.bind(this);
 
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
     this.canvas.addEventListener('pointermove', this.onPointerMove);
@@ -39,6 +46,8 @@
     global.addEventListener('pointercancel', this.onPointerUp);
     this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     document.addEventListener('keydown', this.onKeyDown);
+    document.addEventListener('keyup', this.onKeyUp);
+    global.addEventListener('blur', this.onBlur);
   }
 
   Player.prototype.towers = function () {
@@ -88,6 +97,7 @@
   Player.prototype.select = function (index, silent) {
     var towers = this.towers();
     if (index < 0 || index >= towers.length) return;
+    this.stopHold();
     this.selectedIndex = index;
     var tower = towers[index];
     this.setState(tower.calibrated ? PS.CALIBRATED : PS.SELECTING);
@@ -107,12 +117,25 @@
     this.select(next);
   };
 
-  Player.prototype.adjust = function (delta, silent) {
+  Player.prototype.stepSize = function () {
+    return this.fineMode ? CT.fineStep : CT.coarseStep;
+  };
+
+  Player.prototype.setFineMode = function (on) {
+    this.fineMode = Boolean(on);
+    Audio.play('select');
+    this.flash(this.fineMode ? 'Fine control: 1° steps' : 'Standard control: 5° steps', 1.3);
+    this.syncHUD();
+  };
+
+  Player.prototype.adjust = function (delta, silent, keepWheel) {
     var tower = this.selected();
     if (!tower || tower.calibrated) return;
-    var next = clampAngle(tower.angle + delta);
+    var next = clampAngle(Math.round((tower.angle + delta) * 10) / 10);
     if (next === tower.angle) return;
     tower.angle = next;
+    if (!keepWheel) this.wheelTarget = null;
+    this.adjustFlash = CT.feedbackDuration;
     this.setState(PS.ADJUSTING);
     var now = performance.now();
     if (!silent && now - this.lastAdjustSound > 90) {
@@ -120,6 +143,23 @@
       this.lastAdjustSound = now;
     }
     this.syncHUD();
+  };
+
+  Player.prototype.nudge = function (direction) {
+    this.adjust(direction * this.stepSize());
+  };
+
+  Player.prototype.startHold = function (direction) {
+    this.hold = { direction: direction, elapsed: 0, active: false };
+  };
+
+  Player.prototype.stopHold = function () {
+    this.hold = null;
+    this.wheelTarget = null;
+  };
+
+  Player.prototype.onBlur = function () {
+    this.stopHold();
   };
 
   Player.prototype.confirm = function () {
@@ -154,6 +194,9 @@
     this.dragging = false;
     this.flashMessage = '';
     this.flashTimer = 0;
+    this.fineMode = false;
+    this.adjustFlash = 0;
+    this.stopHold();
     this.setState(PS.IDLE);
     this.syncHUD();
   };
@@ -182,7 +225,8 @@
     this.hoveredIndex = this.hitTest(pt);
     this.canvas.classList.toggle('is-hovering-tower', this.hoveredIndex >= 0);
     if (this.dragging && this.selectedIndex >= 0) {
-      var delta = (this.dragStartY - pt.y) * C.dragSensitivity;
+      var sensitivity = (event.shiftKey || this.fineMode) ? CT.dragFineSensitivity : CT.dragSensitivity;
+      var delta = (this.dragStartY - pt.y) * sensitivity;
       var targetAngle = clampAngle(this.dragStartAngle + delta);
       var tower = this.selected();
       if (tower) {
@@ -206,13 +250,39 @@
     var pt = this.game.canvasManager.toLogical(event.clientX, event.clientY);
     var index = this.hitTest(pt);
     if (index >= 0 && index !== this.selectedIndex) this.select(index, true);
-    if (this.selectedIndex >= 0) this.adjust(event.deltaY < 0 ? C.step : -C.step);
+    var tower = this.selected();
+    if (!tower || tower.calibrated) return;
+    var direction = event.deltaY < 0 ? 1 : -1;
+    var current = this.wheelTarget !== null ? this.wheelTarget : tower.angle;
+    this.wheelTarget = clampAngle(current + direction * this.stepSize());
+    this.adjustFlash = CT.feedbackDuration;
+    this.setState(PS.ADJUSTING);
+    // Begin easing immediately so feedback is visible on the same frame.
+    this.updateWheel(1 / 60);
+  };
+
+  Player.prototype.updateWheel = function (dt) {
+    if (this.wheelTarget === null) return;
+    var tower = this.selected();
+    if (!tower || tower.calibrated || this.wheelTarget === tower.angle) {
+      this.wheelTarget = null;
+      return;
+    }
+    var delta = this.wheelTarget - tower.angle;
+    var maxStep = CT.wheelEaseRate * dt;
+    var move = Math.abs(delta) <= maxStep ? delta : Math.sign(delta) * maxStep;
+    this.adjust(move, true, true);
+    if (Math.abs(this.wheelTarget - tower.angle) < 0.1) {
+      tower.angle = this.wheelTarget;
+      this.wheelTarget = null;
+      this.syncHUD();
+    }
   };
 
   Player.prototype.onKeyDown = function (event) {
     if (this.game.state !== JA.STATE.PLAYING) return;
     var key = event.key;
-    var step = event.shiftKey ? C.fineStep : C.step;
+    var step = event.shiftKey ? CT.fineStep : this.stepSize();
     var count = this.towers().length;
     if (/^[1-6]$/.test(key)) {
       event.preventDefault();
@@ -231,16 +301,34 @@
       this.select(count - 1);
     } else if (key === 'a' || key === 'A' || key === 'ArrowLeft') {
       event.preventDefault();
-      this.adjust(-step);
+      if (event.repeat) return;
+      if (!this.hold || this.hold.direction !== -1) {
+        this.adjust(-step);
+        this.startHold(-1);
+      }
     } else if (key === 'd' || key === 'D' || key === 'ArrowRight') {
       event.preventDefault();
-      this.adjust(step);
+      if (event.repeat) return;
+      if (!this.hold || this.hold.direction !== 1) {
+        this.adjust(step);
+        this.startHold(1);
+      }
     } else if (key === ' ' || key === 'Enter') {
       event.preventDefault();
+      this.stopHold();
       this.confirm();
     } else if (key === 'r' || key === 'R') {
       event.preventDefault();
+      this.stopHold();
       this.game.restartLevel();
+    }
+  };
+
+  Player.prototype.onKeyUp = function (event) {
+    var key = event.key;
+    if (key === 'a' || key === 'A' || key === 'ArrowLeft' ||
+        key === 'd' || key === 'D' || key === 'ArrowRight') {
+      this.stopHold();
     }
   };
 
@@ -249,6 +337,20 @@
       this.flashTimer = Math.max(0, this.flashTimer - dt);
       if (this.flashTimer === 0) this.flashMessage = '';
     }
+    if (this.adjustFlash > 0) {
+      this.adjustFlash = Math.max(0, this.adjustFlash - dt);
+    }
+    if (this.game.state !== JA.STATE.PLAYING) return;
+
+    if (this.hold) {
+      this.hold.elapsed += dt;
+      if (this.hold.elapsed >= CT.holdDelay) {
+        this.hold.active = true;
+        var rate = this.fineMode ? CT.fineHoldRate : CT.holdRate;
+        this.adjust(this.hold.direction * rate * dt);
+      }
+    }
+    this.updateWheel(dt);
   };
 
   /** Push current selection/calibration telemetry into the control bar. */
@@ -267,6 +369,18 @@
     hud.status.dataset.state = this.state.toLowerCase();
     hud.name.textContent = tower ? tower.name : 'Select a tower';
     hud.angle.textContent = tower ? Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) : '--°';
+    if (hud.angleFill) {
+      var pct = tower ? Math.max(0, Math.min(100, (tower.angle / 90) * 100)) : 0;
+      hud.angleFill.style.width = pct + '%';
+      hud.angleMarker.style.left = pct + '%';
+    }
+    if (hud.fine) {
+      hud.fine.setAttribute('aria-pressed', this.fineMode ? 'true' : 'false');
+      hud.fine.textContent = this.fineMode ? 'Fine 1°' : 'Standard 5°';
+      hud.fine.classList.toggle('is-active', this.fineMode);
+    }
+    hud.down.querySelector('.btn-control-step').textContent = this.fineMode ? '1°' : '5°';
+    hud.up.querySelector('.btn-control-step').textContent = this.fineMode ? '1°' : '5°';
 
     var active = tower || this.towers()[0];
     var status = tower ? this.windStatus(tower) : null;

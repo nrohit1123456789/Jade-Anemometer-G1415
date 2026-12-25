@@ -659,21 +659,102 @@ kbd {
   margin-left: auto;
 }
 
+.angle-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .btn-control {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 44px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   border: 1px solid var(--panel-border);
-  border-radius: 50%;
+  border-radius: 12px;
   background: rgba(15, 44, 37, 0.85);
   color: var(--gold);
   font-family: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1;
   cursor: pointer;
   position: relative;
   overflow: hidden;
   transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.btn-control-glyph {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.btn-control-step {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.btn-control.is-holding {
+  border-color: var(--jade);
+  background: rgba(47, 167, 127, 0.28);
+  transform: scale(0.96);
+}
+
+.btn#fine-toggle.is-active {
+  border-color: var(--jade);
+  background: rgba(47, 167, 127, 0.22);
+  color: var(--jade);
+}
+
+.angle-indicator {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 0;
+}
+
+.angle-end {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.angle-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(232, 204, 134, 0.16);
+}
+
+.angle-track-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--jade-dim), var(--jade));
+  transition: width 0.08s linear;
+}
+
+.angle-track-marker {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #06221b;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 8px rgba(232, 204, 134, 0.6);
+  transition: left 0.08s linear;
 }
 
 .btn-control:hover:not(:disabled),
