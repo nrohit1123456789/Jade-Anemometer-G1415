@@ -1144,6 +1144,78 @@ kbd {
 .roster-dot[data-level="red"] { background: #e87e71; }
 .roster-dot[data-level="shadow"] { background: #3d4b48; box-shadow: inset 0 0 0 1px var(--muted); }
 
+/* Tutorial screen */
+#tutorial-screen {
+  background: rgba(6, 21, 19, 0.96);
+}
+#tutorial-screen .tutorial-card {
+  max-width: 640px;
+  margin: 2em auto;
+  padding: 2em;
+  background: var(--panel);
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+}
+#tutorial-screen .eyebrow {
+  text-transform: uppercase;
+  font-size: 0.65em;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  margin-bottom: 0.5em;
+}
+#tutorial-screen h2 {
+  margin: 0 0 1.5em 0;
+  font-size: 1.5em;
+  color: var(--cream);
+}
+#tutorial-screen .btn-secondary {
+  margin-top: 1em;
+}
+#tutorial-screen .tutorial-progress {
+  margin: 1em 0;
+  font-size: 0.85em;
+  color: var(--gold);
+}
+#tutorial-screen .tutorial-content {
+  margin: 1.5em 0;
+}
+#tutorial-screen .tutorial-content > * {
+  margin-bottom: 1.5em;
+}
+#tutorial-screen .tutorial-content h3 {
+  margin: 0 0 0.5em 0;
+  font-size: 1.1em;
+  color: var(--jade);
+}
+#tutorial-screen .tutorial-content p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--cream);
+}
+#tutorial-screen .tutorial-content code {
+  background: var(--panel);
+  border-radius: 3px;
+  padding: 0.2em 0.4em;
+  font-family: inherit;
+  color: var(--gold);
+}
+#tutorial-screen .tutorial-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2em;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--panel-border);
+}
+#tutorial-screen .btn {
+  flex: 1;
+}
+
+/* Focus styles for tutorial buttons */
+#tutorial-screen .btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .roster-btn.is-in-shadow {
   opacity: 0.62;
   border-style: dashed;

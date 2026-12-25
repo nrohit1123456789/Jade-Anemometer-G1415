@@ -56,7 +56,7 @@
     <!-- Stage 1 step-by-step tutorial coach -->
     <aside id="tutorial-coach" class="tutorial-coach hidden" aria-live="polite" aria-label="Level 1 tutorial">
       <div class="tutorial-head">
-        <span id="tutorial-step" class="tutorial-step">STEP 1 / 4</span>
+        <span id="tutorial-step" class="tutorial-step">STEP 1 / 6</span>
         <strong id="tutorial-title" class="tutorial-title">Select an anemometer node</strong>
         <button id="tutorial-toggle" class="tutorial-toggle" type="button" aria-label="Hide tutorial guide">Hide</button>
       </div>
@@ -64,7 +64,25 @@
       <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true">
         <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
         <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
+        <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
       </div>
+    </aside>
+
+    <!-- Comprehensive tutorial screen (shown from main menu) -->
+    <aside id="tutorial-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title-screen">
+      <section class="tutorial-card">
+        <p class="eyebrow">G1415 · Imperial Terrace Garden</p>
+        <h2 id="tutorial-title-screen">Jade Anemometer Tutorial</h2>
+        <button id="tutorial-close" class="btn btn-secondary" type="button" aria-label="Close tutorial">✕</button>
+        <div class="tutorial-progress"><span id="tutorial-progress-text">Step 1 of 12</span></div>
+        <div class="tutorial-content" role="main">
+          <!-- Tutorial pages will be injected by JavaScript -->
+        </div>
+        <div class="tutorial-nav">
+          <button id="tutorial-prev" class="btn btn-secondary" type="button" aria-label="Previous step">← Prev</button>
+          <button id="tutorial-next" class="btn btn-primary" type="button" aria-label="Next step">Next →</button>
+        </div>
+      </section>
     </aside>
 
     <!-- Professional main menu -->

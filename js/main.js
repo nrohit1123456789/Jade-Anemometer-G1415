@@ -94,19 +94,19 @@
     var TUTORIAL_STEPS = [
       {
         title: 'Select an anemometer node',
-        body: 'Click either jade tower or press 1 / 2 to choose the West or East node.'
+        body: 'Click either jade tower or press 1 / 2 to choose the West or East node. Each node has a jade-tablet anemometer with a rotor (0°–90°) and a wind-speed gauge.'
       },
       {
         title: 'Turn the rotor angle',
-        body: 'Use the − / + buttons, A / D or ← / → to rotate 0°–90°. Hold a key or button for smooth motion; turning right raises the reading.'
+        body: 'Use − / + buttons, A / D or ← / → to rotate 0°–90°. Hold a key or button for smooth motion; turning right raises the wind reading. The gauge glows green when within ±1.5 kt of the target.'
       },
       {
         title: 'Equalize both wind gauges',
-        body: 'Both nodes share one ' + JA.LEVEL1.target + ' kt target. Bring each gauge into the green band so West and East read the same wind speed.'
+        body: 'Both nodes share one ' + JA.LEVEL1.target + ' kt target. Bring each gauge into the green band so West and East read the same wind speed. The equalization plaque shows the shared target and live spread.'
       },
       {
         title: 'Confirm both nodes',
-        body: 'Both gauges are aligned! Press Space or Confirm on each green node to complete the lesson.'
+        body: 'Both gauges are aligned! Press Space or Confirm on each green node to complete the lesson. A calibrated node stays green even if you later adjust it.'
       },
       {
         title: 'Lesson complete — gauges in harmony',
