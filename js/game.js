@@ -25,6 +25,8 @@
     this.running = false;
     this.targetParallax = 0;
     this.parallax = 0;
+    this.spotlightActive = false;
+    this.spotlightAngle = 0;
 
     this.windStreaks = this.createWindStreaks(JA.SETTINGS.windStreakCount);
     this.clouds = this.createClouds(JA.SETTINGS.cloudCount);
@@ -108,6 +110,8 @@
     if (this.state === next) return;
     this.state = next;
     if (next === JA.STATE.MENU || next === JA.STATE.EXITED) {
+      this.spotlightActive = false;
+      this.spotlightAngle = 0;
       this.towers = this.decorativeTowers();
       this.player.reset();
       this.onTowersChange(this.towers);
@@ -125,6 +129,11 @@
   Game.prototype.startLevel = function (levelId) {
     this.setLevel(levelId);
     this.towers = JA.createLevelTowers(this.selectedLevel);
+    this.spotlightActive = this.selectedLevel >= JA.SPOTLIGHT.minLevel;
+    this.spotlightAngle = 0;
+    for (var i = 0; i < this.towers.length; i++) {
+      this.towers[i].lit = this.isTowerLit(this.towers[i]);
+    }
     this.player.reset();
     this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
@@ -213,11 +222,34 @@
     requestAnimationFrame(this.tick);
   };
 
+  /** Is a tower's anemometer assembly currently inside the rotating beam? */
+  Game.prototype.isTowerLit = function (tower) {
+    var S = JA.SPOTLIGHT;
+    if (!this.spotlightActive || !tower) return true;
+    var asm = tower.assembly || JA.ASSEMBLIES[0];
+    var dx = tower.x - S.originX;
+    var dy = (tower.y - asm.mast * tower.scale) - S.originY;
+    var bearing = Math.atan2(dx, dy);
+    var delta = bearing - this.spotlightAngle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    return Math.abs(delta) <= S.halfAngle;
+  };
+
   Game.prototype.update = function (dt) {
     if (this.state === JA.STATE.PAUSED || this.state === JA.STATE.EXITED) return;
     this.time += dt;
     this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
+    this.spotlightActive = (this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED) &&
+      this.selectedLevel >= JA.SPOTLIGHT.minLevel;
+    if (this.spotlightActive) {
+      var S = JA.SPOTLIGHT;
+      var speed = S.baseSpeed + (this.selectedLevel - S.minLevel) * S.levelSpeedStep;
+      this.spotlightAngle = Math.sin(this.time * speed) * S.sweepAmplitude;
+    } else {
+      this.spotlightAngle = 0;
+    }
 
     for (var t = 0; t < this.towers.length; t++) {
       var tower = this.towers[t];
@@ -227,6 +259,7 @@
       tower.spinRate = A.minSpin + wind * A.windSpinScale + gust;
       tower.spin = ((tower.spin || 0) + tower.spinRate * dt) % (Math.PI * 2);
       tower.tilt = Math.sin(this.time * 1.3 + t * 0.9) * A.tiltRange * (0.35 + wind / 150);
+      tower.lit = this.isTowerLit(tower);
     }
     this.player.update(dt);
 
@@ -259,7 +292,12 @@
       towers: this.towers,
       player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null,
       level1: (this.selectedLevel === 1 && this.towers.length === 2 && this.towers[0].equalize)
-        ? JA.LEVEL1 : null
+        ? JA.LEVEL1 : null,
+      spotlight: this.spotlightActive ? {
+        angle: this.spotlightAngle,
+        level: this.selectedLevel,
+        lit: this.towers.map(function (t) { return Boolean(t.lit); })
+      } : null
     });
     cm.endFrame();
   };

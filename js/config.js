@@ -232,6 +232,20 @@
     return towers;
   };
 
+  /** Rotating searchlight that restricts visibility in advanced stages. */
+  JA.SPOTLIGHT = Object.freeze({
+    minLevel: 2,
+    originX: 640,
+    originY: 120,
+    radius: 900,
+    halfAngle: 0.44,
+    penumbra: 0.10,
+    sweepAmplitude: 1.08,
+    baseSpeed: 0.42,
+    levelSpeedStep: 0.06,
+    shadowAlpha: 0.78
+  });
+
   /** Tuning values for the ambient animation on the title / ready screen. */
   JA.SETTINGS = Object.freeze({
     maxDelta: 0.05,

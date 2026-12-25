@@ -32,6 +32,7 @@
     this.wheelTarget = null;
     this.adjustFlash = 0;
     this.adjustedThisLevel = false;
+    this.lastLightSig = null;
 
     this.onPointerDown = this.onPointerDown.bind(this);
     this.onPointerMove = this.onPointerMove.bind(this);
@@ -206,6 +207,7 @@
     this.fineMode = false;
     this.adjustFlash = 0;
     this.adjustedThisLevel = false;
+    this.lastLightSig = null;
     this.stopHold();
     this.setState(PS.IDLE);
     this.syncHUD();
@@ -361,6 +363,15 @@
       }
     }
     this.updateWheel(dt);
+
+    // Keep light-status HUD and roster indicators in sync with the sweeping beam.
+    var sig = this.game.spotlightActive
+      ? this.towers().map(function (t) { return t.lit ? '1' : '0'; }).join('')
+      : null;
+    if (sig !== this.lastLightSig) {
+      this.lastLightSig = sig;
+      this.syncHUD();
+    }
   };
 
   /** Push current selection/calibration telemetry into the control bar. */
@@ -395,19 +406,28 @@
     var active = tower || this.towers()[0];
     var status = tower ? this.windStatus(tower) : null;
     var ambient = active ? JA.Wind.ambient(active) : 0;
+    var lit = Boolean(tower && this.game.isTowerLit(tower));
+    var obscured = Boolean(tower && this.game.spotlightActive && !lit);
     var topWind = document.getElementById('hud-wind');
     if (topWind) {
-      topWind.textContent = status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient);
-      topWind.dataset.level = status ? status.level : 'neutral';
+      topWind.textContent = obscured ? '?? · ? kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
+      topWind.dataset.level = obscured ? 'shadow' : (status ? status.level : 'neutral');
     }
-    hud.wind.textContent = status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient);
-    hud.target.textContent = active ? JA.Wind.format(active.target) : '--';
-    hud.gauge.dataset.level = status ? status.level : 'neutral';
-    hud.gauge.textContent = status
-      ? (status.level === 'green'
-        ? '✓ Aligned (' + JA.Wind.formatDelta(status.delta) + ')'
-        : JA.Wind.formatDelta(status.delta) + (status.delta > 0 ? ' ↓' : ' ↑'))
-      : 'No selection';
+    hud.wind.textContent = obscured ? '?? · ? kt' : (status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient));
+    hud.target.textContent = obscured ? '?? · ? kt' : (active ? JA.Wind.format(active.target) : '--');
+    hud.gauge.dataset.level = obscured ? 'shadow' : (status ? status.level : 'neutral');
+    hud.gauge.textContent = obscured
+      ? '☾ Obscured — gauge hidden'
+      : (status
+        ? (status.level === 'green'
+          ? '✓ Aligned (' + JA.Wind.formatDelta(status.delta) + ')'
+          : JA.Wind.formatDelta(status.delta) + (status.delta > 0 ? ' ↓' : ' ↑'))
+        : 'No selection');
+    if (hud.light) {
+      hud.light.classList.toggle('hidden', !this.game.spotlightActive);
+      hud.lightValue.textContent = lit ? 'In beam' : 'In shadow';
+      hud.light.dataset.level = lit ? 'lit' : 'shadow';
+    }
     hud.confirm.disabled = !tower || tower.calibrated;
     hud.down.disabled = !tower || tower.calibrated;
     hud.up.disabled = !tower || tower.calibrated;
@@ -419,11 +439,15 @@
         var t = this.towers()[i];
         if (!t) continue;
         var st = this.windStatus(t);
+        var inShadow = this.game.spotlightActive && !this.game.isTowerLit(t);
         btn.classList.toggle('is-selected', i === this.selectedIndex);
         btn.classList.toggle('is-calibrated', t.calibrated);
+        btn.classList.toggle('is-in-shadow', inShadow);
+        btn.dataset.shadow = inShadow ? 'true' : 'false';
         btn.setAttribute('aria-pressed', i === this.selectedIndex ? 'true' : 'false');
+        btn.title = t.name + (inShadow ? ' (in shadow)' : ' (in beam)');
         var dot = btn.querySelector('.roster-dot');
-        if (dot) dot.dataset.level = t.calibrated ? 'calibrated' : st.level;
+        if (dot) dot.dataset.level = inShadow && !t.calibrated ? 'shadow' : (t.calibrated ? 'calibrated' : st.level);
       }
     }
 

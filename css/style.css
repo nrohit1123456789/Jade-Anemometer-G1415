@@ -99,6 +99,19 @@ body {
   gap: 8px;
 }
 
+#hud-light[data-level="shadow"] {
+  border-color: rgba(232, 126, 113, 0.7);
+  background: rgba(44, 20, 18, 0.82);
+}
+
+#hud-light[data-level="shadow"] .hud-value {
+  color: #e87e71;
+}
+
+#hud-light[data-level="lit"] {
+  border-color: rgba(232, 204, 134, 0.7);
+}
+
 .hud-pill {
   display: inline-flex;
   align-items: baseline;
@@ -1006,6 +1019,21 @@ kbd {
 .roster-dot[data-level="calibrated"] { background: var(--jade); }
 .roster-dot[data-level="yellow"] { background: var(--gold); }
 .roster-dot[data-level="red"] { background: #e87e71; }
+.roster-dot[data-level="shadow"] { background: #3d4b48; box-shadow: inset 0 0 0 1px var(--muted); }
+
+.roster-btn.is-in-shadow {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.roster-btn.is-in-shadow.is-selected {
+  opacity: 0.9;
+}
+
+.player-gauge[data-level="shadow"],
+.hud-value[data-level="shadow"] {
+  color: var(--muted);
+}
 
 .player-hint {
   flex: 1 0 100%;

@@ -1135,6 +1135,79 @@
     ctx.restore();
   };
 
+  /**
+   * Rotating searchlight for advanced stages. Darkens everything outside the
+   * sweeping cone so obscured towers and their gauges are hidden, while the
+   * underlying simulation and player state continue to run normally.
+   */
+  Renderer.drawSpotlight = function (ctx, env) {
+    var S = JA.SPOTLIGHT;
+    var a = env.spotlight.angle;
+    var ox = S.originX;
+    var oy = S.originY;
+    var R = S.radius;
+    var startPhi = Math.PI / 2 - (a - S.halfAngle);
+    var endPhi = Math.PI / 2 - (a + S.halfAngle);
+
+    ctx.save();
+    // Shadow veil covering the whole scene except the beam sector.
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.moveTo(ox, oy);
+    ctx.arc(ox, oy, R, startPhi, endPhi, true);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(2, 10, 9, ' + S.shadowAlpha + ')';
+    ctx.fill('evenodd');
+
+    // Warm luminous cone from the terrace searchlight lantern.
+    var beam = ctx.createRadialGradient(ox, oy, 12, ox, oy, R);
+    beam.addColorStop(0, 'rgba(255, 232, 176, 0.26)');
+    beam.addColorStop(0.55, 'rgba(232, 204, 134, 0.10)');
+    beam.addColorStop(1, 'rgba(232, 204, 134, 0)');
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.arc(ox, oy, R, startPhi, endPhi, true);
+    ctx.closePath();
+    ctx.fillStyle = beam;
+    ctx.fill();
+
+    // Crisp golden beam edges.
+    ctx.strokeStyle = 'rgba(232, 204, 134, 0.36)';
+    ctx.lineWidth = 1.5;
+    [startPhi, endPhi].forEach(function (phi) {
+      line(ctx, ox, oy, ox + Math.cos(phi) * R, oy + Math.sin(phi) * R, 'rgba(232, 204, 134, 0.36)', 1.5);
+    });
+
+    // Hanging searchlight projector housing.
+    glow(ctx, ox, oy, 46, 'rgba(255, 216, 148, 0.42)');
+    polygon(ctx, [[ox - 16, oy - 18], [ox + 16, oy - 18], [ox + 10, oy + 6], [ox - 10, oy + 6]], P.stoneDark, P.gold, 1.5);
+    ctx.fillStyle = P.lantern;
+    ctx.beginPath();
+    ctx.arc(ox, oy + 4, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle silhouette markers for towers hidden in shadow (no gauge detail).
+    for (var i = 0; i < env.towers.length; i++) {
+      var t = env.towers[i];
+      if (t.lit) continue;
+      var asm = t.assembly || JA.ASSEMBLIES[0];
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = P.goldDim;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 6]);
+      ctx.strokeRect(t.x - 46 * t.scale, t.y - (asm.mast + asm.radius + 8) * t.scale, 92 * t.scale, 250 * t.scale);
+      ctx.setLineDash([]);
+      ctx.fillStyle = P.goldDim;
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('☾ IN SHADOW', t.x, t.y - (asm.mast + asm.radius + 18) * t.scale);
+      ctx.textAlign = 'start';
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
   /** Master draw call for the full imperial terrace garden scene. */
   Renderer.drawScene = function (ctx, env) {
     var time = env.time;
@@ -1150,6 +1223,7 @@
     if (env.player) Renderer.drawPlayerIndicators(ctx, env.player, time);
     Renderer.drawForeground(ctx, W, H, time);
     Renderer.drawMotes(ctx, env.motes, time);
+    if (env.spotlight) Renderer.drawSpotlight(ctx, env);
   };
 
   JA.Renderer = Renderer;

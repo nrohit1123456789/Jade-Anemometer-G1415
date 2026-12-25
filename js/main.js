@@ -32,6 +32,8 @@
         fine: document.getElementById('fine-toggle'),
         angleFill: document.getElementById('angle-fill'),
         angleMarker: document.getElementById('angle-marker'),
+        light: document.getElementById('hud-light'),
+        lightValue: document.getElementById('hud-light-value'),
         roster: document.getElementById('tower-roster')
       },
       overlays: {

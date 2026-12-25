@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 10 - Level 1 Completion** adds win-condition detection requiring all wind-speed gauges to be equalized in the green band, with a success screen offering next-stage, restart and menu options, building on the Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 11 - Spotlight System** adds a rotating searchlight cone in advanced stages that visually obscures towers outside the beam while their simulation and controls keep working, building on the Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -57,6 +57,10 @@ A 0°–90° angle indicator track in the control bar and on the canvas selectio
 Stage 1 is a single-screen puzzle with two symmetric anemometer nodes (West at 15°, East at 75°) sharing one **35 kt** target. A color-coded balance bridge between the rotors shows both live readings and their difference, turning jade when the gauges are equalized. A four-step tutorial coach guides players through selecting a node, turning the rotor, matching both gauges to the shared reading, and confirming both nodes; it can be hidden or restored at any time.
 
 **Completion:** a stage is won only when every required gauge is green and locked in; in Stage 1 the two readings must also be equalized within the green tolerance. Partial progress is reported after each confirmation (`1 / 2 balanced`). Winning unlocks a success screen with the final gauge readings and **Next Stage**, **Restart Stage** and **Main Menu** buttons (`Enter` advances, `R` restarts, `Esc` returns to the menu), accompanied by a synthesized victory chord.
+
+### Advanced Stages — Rotating Spotlight
+
+From Stage 2 onward, a hanging searchlight sweeps across the terrace (faster in later stages). A shadow veil hides everything outside its golden cone, including each tower's anemometer and gauge; shadowed towers show only a subtle dashed silhouette and an `IN SHADOW` marker, and their roster indicator and HUD gauge reading are masked. Their wind speed, rotor spin, angle adjustments and calibration still run normally, and they can be selected and confirmed while obscured. A `Light: In beam / In shadow` pill in the HUD reflects the selected node's status; the beam freezes while paused and disappears on the menu, Stage 1 and the victory screen.
 
 | Input | Action |
 | :--- | :--- |
