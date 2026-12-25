@@ -1,23 +1,25 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 17 - Level 5 Extension** turns Stage 5 into the final six-node terrace convergence (Stage 4 keeps five independent-target towers), and tightens counterweight warnings (2.4 s) and narrows the searchlight beam from Stage 4 onward, extending the equalization puzzle while keeping the original gameplay mechanics, building on the Phase 16 Level 4 Extension and the Phase 14 advanced puzzle logic, Phase 13 Level 2 design, Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. Calibrate jade-tablet anemometers by turning rotors to match wind-speed targets across five stages, while handling spotlight shadows and cracking counterweights.
+
+**Phase 24 - Final Game Release** finalizes the complete playable game: all five levels, win/lose conditions, tutorial/instructions, HUD, responsive UI, and browser-ready static source files.
 
 ## Project Structure
 
 ```text
 .
-├── index.html          # Canvas, HUD, title screen and pause overlay
+├── index.html          # Canvas, HUD, overlays (menu/tutorial/instructions/win/lose/pause)
 ├── css/
 │   └── style.css       # Responsive jade-and-gold layout and UI styling
 ├── js/
-│   ├── hazards.js      # Cracking counterweight warnings, falling physics and collision detection
-│   ├── puzzle.js       # Canonical puzzle model: readings, objectives, turn hints, stage validation
 │   ├── config.js       # Logical viewport, palette, states, levels and tuning values
 │   ├── wind.js         # Wind-speed calculation, tower configurations and gauge status
+│   ├── puzzle.js       # Canonical puzzle model: readings, objectives, turn hints, stage validation
 │   ├── audio.js        # Web Audio API UI chimes and persisted sound preference
 │   ├── canvas.js       # HiDPI canvas sizing and letterboxed scaling
 │   ├── renderer.js     # Layered 2D garden, jade-tablet anemometers and indicators
 │   ├── player.js       # Tower selection, calibration, player states and input
+│   ├── hazards.js      # Cracking counterweight warnings, falling physics and collision detection
 │   ├── game.js         # State machine, animation loop, parallax and environment state
 │   └── main.js         # Bootstrap and UI/game state synchronization
 ├── assets/
@@ -41,6 +43,7 @@ Then visit `http://localhost:8145`.
 | :--- | :--- |
 | **Play** / `Enter` / `Space` | Start the selected stage |
 | **Instructions** | Open the field guide (objectives, controls, gauge states) |
+| **Tutorial** | Open the step-by-step tutorial (mechanics, hazards, win/lose, controls) |
 | **Level Selection** | Choose one of five stages, then play it or return |
 | **Sound** / `M` | Toggle synthesized UI audio (persisted in `localStorage`) |
 | **Exit** | Confirm and leave the session; re-enter from the farewell screen |
@@ -109,6 +112,14 @@ All consumers (HUD, roster, selection plaques, balance bridges, equalization pla
 - **Turn hints:** confirming an unaligned node explains the exact rotor turn to reach its green band (e.g. “turn rotor up about 25° to 35 kt”); while a node is hidden by the searchlight the hint is replaced by “the searchlight hides this reading.”
 - **Spread guard:** equalization stages reject a node that would push the shared spread past 3.0 kt (`JA.Puzzle.canCalibrate`), so the player must bring all nodes close together.
 - **Calibration invariant:** a calibrated node that ever leaves the green band is automatically returned to uncalibrated, so a win always corresponds to all-green, equalized, confirmed nodes. An unbraced counterweight jolt drops any pending rotate input so it cannot fight the knock.
+
+## Win & Lose Conditions
+
+- **Win a stage:** calibrate every required anemometer so its gauge is in the green band (within ±1.5 kt of target) and confirm it. Equalization stages (1, 2, 3, 5) also require all towers to share the target within the allowed spread (3.0 kt max spread). Stage 4 uses independent per-tower targets.
+- **Lose a stage:** 
+  - **Time runs out** (all stages): Stage 1 = 120s, Stage 2 = 150s, Stage 3 = 180s, Stage 4 = 180s, Stage 5 = 210s.
+  - **Too many counterweight hits** (Stages 2–5): 3 unbraced stone hits fail the stage. Select the threatened tower before impact to brace/deflect it.
+- **End screens:** Victory screen offers Next Stage / Restart Stage / Main Menu. Failure screen offers Retry Stage / Main Menu.
 
 ## Environment & Scaling
 
