@@ -71,9 +71,10 @@
     var towers = this.towers();
     for (var i = towers.length - 1; i >= 0; i--) {
       var t = towers[i];
-      var halfW = 64 * t.scale;
-      var top = t.y - 256 * t.scale;
-      var bottom = t.y + 10;
+      var asm = t.assembly || JA.ASSEMBLIES[0];
+      var halfW = Math.max(62, asm.radius * 1.5) * t.scale;
+      var top = t.y - (asm.mast + asm.radius + 24) * t.scale;
+      var bottom = t.y + 12;
       if (pt.x >= t.x - halfW && pt.x <= t.x + halfW && pt.y >= top && pt.y <= bottom) return i;
     }
     return -1;
@@ -90,7 +91,10 @@
     this.selectedIndex = index;
     var tower = towers[index];
     this.setState(tower.calibrated ? PS.CALIBRATED : PS.SELECTING);
-    if (!silent) Audio.play('select');
+    if (!silent) {
+      Audio.play('select');
+      this.flash('Selected ' + (index + 1) + ' · ' + tower.name + ' (' + (index + 1) + ' / ' + towers.length + ')', 1.2);
+    }
     this.syncHUD();
   };
 
@@ -209,12 +213,22 @@
     if (this.game.state !== JA.STATE.PLAYING) return;
     var key = event.key;
     var step = event.shiftKey ? C.fineStep : C.step;
-    if (key === 'w' || key === 'W' || key === 'ArrowUp') {
+    var count = this.towers().length;
+    if (/^[1-6]$/.test(key)) {
+      event.preventDefault();
+      this.select(Number(key) - 1);
+    } else if (key === 'w' || key === 'W' || key === 'ArrowUp' || (key === 'Tab' && event.shiftKey)) {
       event.preventDefault();
       this.cycle(-1);
-    } else if (key === 's' || key === 'S' || key === 'ArrowDown') {
+    } else if (key === 's' || key === 'S' || key === 'ArrowDown' || key === 'Tab') {
       event.preventDefault();
       this.cycle(1);
+    } else if (key === 'Home') {
+      event.preventDefault();
+      this.select(0);
+    } else if (key === 'End') {
+      event.preventDefault();
+      this.select(count - 1);
     } else if (key === 'a' || key === 'A' || key === 'ArrowLeft') {
       event.preventDefault();
       this.adjust(-step);
@@ -273,6 +287,21 @@
     hud.confirm.disabled = !tower || tower.calibrated;
     hud.down.disabled = !tower || tower.calibrated;
     hud.up.disabled = !tower || tower.calibrated;
+
+    if (hud.roster) {
+      var buttons = hud.roster.querySelectorAll('.roster-btn');
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var t = this.towers()[i];
+        if (!t) continue;
+        var st = this.windStatus(t);
+        btn.classList.toggle('is-selected', i === this.selectedIndex);
+        btn.classList.toggle('is-calibrated', t.calibrated);
+        btn.setAttribute('aria-pressed', i === this.selectedIndex ? 'true' : 'false');
+        var dot = btn.querySelector('.roster-dot');
+        if (dot) dot.dataset.level = t.calibrated ? 'calibrated' : st.level;
+      }
+    }
   };
 
   JA.Player = Player;

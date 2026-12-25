@@ -28,7 +28,8 @@
         gauge: document.getElementById('player-gauge'),
         confirm: document.getElementById('confirm-button'),
         down: document.getElementById('angle-down'),
-        up: document.getElementById('angle-up')
+        up: document.getElementById('angle-up'),
+        roster: document.getElementById('tower-roster')
       },
       overlays: {
         menu: document.getElementById('menu-screen'),
@@ -68,8 +69,36 @@
       },
       onPlayerStateChange: function () {
         ui.playerHUD.status.dataset.state = game.player.state.toLowerCase();
+      },
+      onTowersChange: function (towers) {
+        renderRoster(towers);
       }
     });
+
+    /* --------------------------- tower roster ----------------------------- */
+
+    function renderRoster(towers) {
+      ui.playerHUD.roster.innerHTML = '';
+      for (var i = 0; i < towers.length; i++) {
+        (function (index, tower) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'roster-btn';
+          btn.setAttribute('data-index', String(index));
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', 'Select tower ' + (index + 1) + ': ' + tower.name);
+          btn.innerHTML =
+            '<span class="roster-num">' + (index + 1) + '</span>' +
+            '<span class="roster-name">' + tower.name + '</span>' +
+            '<span class="roster-dot" data-level="red"></span>';
+          btn.addEventListener('click', function () {
+            game.player.select(index);
+          });
+          ui.playerHUD.roster.appendChild(btn);
+        })(i, towers[i]);
+      }
+      game.player.syncHUD();
+    }
 
     /* ------------------------- overlay orchestration --------------------- */
 
@@ -148,13 +177,13 @@
     /* ----------------------- button hover & ripple ----------------------- */
 
     document.addEventListener('pointerover', function (event) {
-      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control');
+      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control, .roster-btn');
       var entering = !event.relatedTarget || !btn || !btn.contains(event.relatedTarget);
       if (btn && entering && Audio.ctx && Audio.ctx.state === 'running') Audio.play('hover');
     });
 
     document.addEventListener('pointerdown', function (event) {
-      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control');
+      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control, .roster-btn');
       if (!btn) return;
       var rect = btn.getBoundingClientRect();
       var ripple = document.createElement('span');

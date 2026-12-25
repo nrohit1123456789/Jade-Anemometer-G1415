@@ -125,6 +125,16 @@
 
   var TOWER_NAMES = ['West Pavilion', 'Jade Terrace', 'Imperial Spire', 'Lotus Watch', 'Cloud Gate', 'East Pavilion'];
 
+  /** Individual jade-tablet anemometer assemblies mounted on each tower. */
+  JA.ASSEMBLIES = Object.freeze([
+    { seal: 'I',   radius: 40, mast: 198, accent: '#7cf0c3', inlay: '#34b389', phase: 0.0 },
+    { seal: 'II',  radius: 42, mast: 202, accent: '#9bf6d8', inlay: '#46c79a', phase: 0.9 },
+    { seal: 'III', radius: 44, mast: 206, accent: '#f2d99b', inlay: '#c9a65e', phase: 1.8 },
+    { seal: 'IV',  radius: 39, mast: 196, accent: '#8de6d0', inlay: '#2da98a', phase: 2.7 },
+    { seal: 'V',   radius: 43, mast: 204, accent: '#d7f2b2', inlay: '#7dbb6e', phase: 3.6 },
+    { seal: 'VI',  radius: 41, mast: 200, accent: '#b5f5e3', inlay: '#5cc9a6', phase: 4.5 }
+  ]);
+
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
@@ -153,6 +163,7 @@
         scale: slots[i].scale,
         baseWind: baseWind,
         windConfig: config,
+        assembly: JA.ASSEMBLIES[i],
         target: 50,
         angle: 45,
         speed: 0.45 + i * 0.05,

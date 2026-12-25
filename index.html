@@ -84,10 +84,10 @@
             <div class="guide-block">
               <h3>Controls</h3>
               <ul class="guide-list">
-                <li><kbd>Click</kbd> a tower to select it</li>
+                <li><kbd>Click</kbd> a tower or roster button to select it</li>
                 <li><kbd>Drag</kbd> vertically to turn the rotor</li>
                 <li><kbd>←</kbd> / <kbd>→</kbd> adjust angle in 5° steps</li>
-                <li><kbd>W</kbd> / <kbd>S</kbd> cycle between towers</li>
+                <li><kbd>W</kbd> / <kbd>S</kbd> or <kbd>Tab</kbd> cycle towers · <kbd>1</kbd>–<kbd>6</kbd> jump directly</li>
                 <li><kbd>Space</kbd> confirm calibration</li>
                 <li><kbd>P</kbd> / <kbd>Esc</kbd> pause · <kbd>M</kbd> mute</li>
               </ul>
@@ -177,7 +177,8 @@
         <button id="angle-up" class="btn-control" type="button" aria-label="Increase rotor angle">+</button>
         <button id="confirm-button" class="btn btn-primary btn-compact" type="button">Confirm</button>
       </div>
-      <p class="player-hint">Click / W S select · Drag / A D turn · Shift for 1° · Space confirm · R restart</p>
+      <div id="tower-roster" class="tower-roster" role="group" aria-label="Select a tower"></div>
+      <p class="player-hint">Click tower / 1–6 / W S / Tab select · Drag / A D turn · Shift for 1° · Space confirm · R restart</p>
     </div>
   </div>
 

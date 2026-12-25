@@ -544,6 +544,8 @@
     var wind = opt.wind !== undefined ? opt.wind : 50;
     var calibrated = Boolean(opt.calibrated);
     var tilt = opt.tilt || 0;
+    var accent = opt.accent || P.jadeBright;
+    var seal = opt.seal || '';
     var r = radius;
 
     if (glowStrength) {
@@ -622,8 +624,8 @@
       ctx.rotate((i * Math.PI) / 2);
       line(ctx, 0, 0, r * 0.80, 0, P.gold, 2.6);
       var cupGrad = ctx.createLinearGradient(r * 0.62, -r * 0.2, r * 1.00, r * 0.2);
-      cupGrad.addColorStop(0, P.jadeBright);
-      cupGrad.addColorStop(0.55, P.jadeMid);
+      cupGrad.addColorStop(0, accent);
+      cupGrad.addColorStop(0.55, opt.inlay || P.jadeMid);
       cupGrad.addColorStop(1, P.jadeDark);
       ctx.fillStyle = cupGrad;
       ctx.beginPath();
@@ -653,7 +655,7 @@
     ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = calibrated ? P.jadeBright : P.cream;
+    ctx.fillStyle = calibrated ? P.jadeBright : accent;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.10, 0, Math.PI * 2);
     ctx.fill();
@@ -661,7 +663,7 @@
       ctx.fillStyle = P.gold;
       ctx.font = '700 ' + Math.round(r * 0.25) + 'px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(JA.compassLabel(angle), 0, r * 1.28);
+      ctx.fillText((seal ? seal + ' · ' : '') + JA.compassLabel(angle), 0, r * 1.28);
     }
     ctx.textAlign = 'start';
   };
@@ -766,35 +768,56 @@
       roundedRect(ctx, cxp + swing - 3, -130, 6, 13, 2, P.jadeMid, P.goldDim, 0.8);
     }
 
+    // Individual tower seal engraved on the plinth front.
+    var asm = tower.assembly || JA.ASSEMBLIES[0];
+    var assemblyIndex = JA.ASSEMBLIES.indexOf(asm);
+    ctx.fillStyle = P.stoneDeep;
+    ctx.strokeStyle = P.gold;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, -8, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = asm.accent;
+    ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(assemblyIndex >= 0 ? assemblyIndex + 1 : 1), 0, -4.5);
+    ctx.textAlign = 'start';
+
     // Rotor mast, engraved 0-90 degree dial and wind-driven jade anemometer.
-    ctx.fillStyle = P.goldDeep;
-    ctx.fillRect(-3, -186, 6, 22);
+    var dialY = -(asm.mast - 16);
+    var rotorY = -asm.mast;
+    ctx.fillStyle = asm.inlay || P.goldDeep;
+    ctx.fillRect(-3, dialY, 6, 22);
     var towerWind = JA.Wind.speed(tower, tower.angle);
     var dialAngle = Math.max(0, Math.min(90, tower.angle)) / 90 * Math.PI * 0.5;
     ctx.strokeStyle = P.goldDim;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, -186, 15, Math.PI, Math.PI * 1.5);
+    ctx.arc(0, dialY, 15, Math.PI, Math.PI * 1.5);
     ctx.stroke();
     for (var a = 0; a <= 90; a += 15) {
       var tickA = Math.PI + Math.PI * 0.5 * (a / 90);
-      line(ctx, Math.cos(tickA) * 11, -186 + Math.sin(tickA) * 11, Math.cos(tickA) * 15, -186 + Math.sin(tickA) * 15, P.goldDim, 1);
+      line(ctx, Math.cos(tickA) * 11, dialY + Math.sin(tickA) * 11, Math.cos(tickA) * 15, dialY + Math.sin(tickA) * 15, P.goldDim, 1);
     }
     // Needle shows the player's current direction immediately.
-    line(ctx, 0, -186, Math.cos(Math.PI + dialAngle) * 14, -186 + Math.sin(Math.PI + dialAngle) * 14, tower.calibrated ? P.jadeBright : P.gold, 2.2);
+    line(ctx, 0, dialY, Math.cos(Math.PI + dialAngle) * 14, dialY + Math.sin(Math.PI + dialAngle) * 14, tower.calibrated ? P.jadeBright : asm.accent, 2.2);
     ctx.fillStyle = P.gold;
     ctx.beginPath();
-    ctx.arc(0, -186, 2.6, 0, Math.PI * 2);
+    ctx.arc(0, dialY, 2.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
-    ctx.translate(0, -202);
-    var rotorSpin = tower.spin !== undefined ? tower.spin : tower.angle + time * tower.speed;
-    Renderer.drawRotor(ctx, 42, rotorSpin, tower.calibrated ? 0.34 : 0.20, {
+    ctx.translate(0, rotorY);
+    var rotorSpin = tower.spin !== undefined ? tower.spin + asm.phase : tower.angle + time * tower.speed;
+    Renderer.drawRotor(ctx, asm.radius, rotorSpin, tower.calibrated ? 0.34 : 0.20, {
       angle: tower.angle,
       wind: towerWind,
       tilt: tower.tilt || 0,
       calibrated: tower.calibrated,
+      accent: asm.accent,
+      inlay: asm.inlay,
+      seal: asm.seal,
       showLabel: true
     });
     ctx.restore();
@@ -810,6 +833,36 @@
   Renderer.drawPlayerIndicators = function (ctx, player, time) {
     var towers = player.game.towers;
     var gaugeColor = { green: P.jadeBright, yellow: P.gold, red: '#e87e71' };
+
+    // Numbered selection badges above every tower (matches number keys 1-6).
+    for (var b = 0; b < towers.length; b++) {
+      var bt = towers[b];
+      var basm = bt.assembly || JA.ASSEMBLIES[0];
+      var isSelected = b === player.selectedIndex;
+      var bx = bt.x - 56 * bt.scale;
+      var by = bt.y - (basm.mast + basm.radius + 12) * bt.scale;
+      var bStatus = JA.Wind.status(bt);
+      if (isSelected) {
+        glow(ctx, bx, by, 20, 'rgba(232, 204, 134, 0.45)');
+      }
+      ctx.fillStyle = isSelected ? P.gold : 'rgba(7, 26, 23, 0.92)';
+      ctx.strokeStyle = isSelected ? '#fff3c9' : gaugeColor[bStatus.level];
+      ctx.lineWidth = isSelected ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isSelected ? '#06221b' : P.cream;
+      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(b + 1), bx, by + 4);
+      ctx.textAlign = 'start';
+      // Tiny gauge-state pip attached to the badge.
+      ctx.fillStyle = gaugeColor[bStatus.level];
+      ctx.beginPath();
+      ctx.arc(bx + 11, by + 9, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Hover outline (soft jade bracket around the tower).
     if (player.hoveredIndex >= 0 && player.hoveredIndex !== player.selectedIndex) {
@@ -864,7 +917,8 @@
     ctx.setLineDash([]);
 
     // Floating directional chevron above the rotor.
-    var ay = tower.y - 268 * tower.scale - Math.sin(time * 4) * 4;
+    var tAsm = tower.assembly || JA.ASSEMBLIES[0];
+    var ay = tower.y - (tAsm.mast + tAsm.radius + 26) * tower.scale - Math.sin(time * 4) * 4;
     ctx.globalAlpha = pulse;
     polygon(ctx, [[tower.x - 9, ay + 9], [tower.x + 9, ay + 9], [tower.x, ay - 3]], accent);
     ctx.globalAlpha = 1;

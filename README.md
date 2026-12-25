@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 6 - Wind Speed System** adds a deterministic wind-speed calculation tied to rotor angles and per-tower configurations, with live numeric gauges on every tower and HUD, building on the Phase 5 jade-tablet anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 7 - Tower Selection** gives every tower its own distinct jade-tablet anemometer assembly, numbered seal badges, a clickable tower roster and mouse/keyboard selection, building on the Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -46,15 +46,17 @@ Then visit `http://localhost:8145`.
 
 ### Tower Controls & Jade Anemometer
 
-Each tower carries a jade-tablet anemometer: an engraved N→E 0°–90° dial, a compass direction vane that turns immediately with player input, a live wind gauge needle, and four concave jade cups whose spin rate scales with the measured wind speed.
+Each tower carries its own individual jade-tablet anemometer assembly (roman seal I–VI, distinct jade accent, rotor radius and mast height, unique spin phase, plus a numbered selection badge): an engraved N→E 0°–90° dial, a compass direction vane that turns immediately with player input, a live wind gauge needle, and four concave jade cups whose spin rate scales with the measured wind speed.
 
 Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
 
 | Input | Action |
 | :--- | :--- |
 | **Click / tap tower** | Select a tower and begin vertical drag adjustment |
+| **Tower roster buttons** | Jump directly to any tower; dots show its live gauge state |
+| `1`–`6`, `Home` / `End` | Select a tower directly or jump to the first / last tower |
+| `W` / `↑`, `S` / `↓`, `Tab` | Cycle between towers (`Shift+Tab` cycles backward) |
 | **Drag vertically / mouse wheel** | Smoothly turn the selected rotor (0°–90°) |
-| `W` / `↑`, `S` / `↓` | Cycle between towers |
 | `A` / `←`, `D` / `→` | Adjust rotor angle by 5° (hold `Shift` for 1°) |
 | **− / + buttons** | Adjust the selected rotor by 5° |
 | `Space` / **Confirm** | Lock in a calibrated tower (green gauge) |

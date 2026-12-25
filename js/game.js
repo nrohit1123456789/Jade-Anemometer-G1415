@@ -12,6 +12,7 @@
     this.canvasManager = new JA.CanvasManager(options.canvas);
     this.onStateChange = options.onStateChange || function () {};
     this.onPlayerStateChange = options.onPlayerStateChange || function () {};
+    this.onTowersChange = options.onTowersChange || function () {};
     this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
@@ -89,6 +90,7 @@
         x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed,
         target: t.target, baseWind: t.baseWind, name: t.name,
         windConfig: JA.Wind.makeConfig({ x: t.x, y: t.y, scale: t.scale }, i, 1),
+        assembly: JA.ASSEMBLIES[i],
         spin: (t.angle * Math.PI) / 180, tilt: 0, spinRate: 0, calibrated: false
       };
     });
@@ -105,6 +107,7 @@
     if (next === JA.STATE.MENU || next === JA.STATE.EXITED) {
       this.towers = this.decorativeTowers();
       this.player.reset();
+      this.onTowersChange(this.towers);
     }
     this.onStateChange(next);
   };
@@ -120,6 +123,7 @@
     this.setLevel(levelId);
     this.towers = JA.createLevelTowers(this.selectedLevel);
     this.player.reset();
+    this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
   };
 
