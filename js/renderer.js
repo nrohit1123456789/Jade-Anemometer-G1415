@@ -533,56 +533,137 @@
 
   /* ------------------------------ towers --------------------------------- */
 
-  /** Four-cup jade anemometer rotor, reusable on towers or as a centerpiece. */
-  Renderer.drawRotor = function (ctx, radius, angle, glowStrength) {
+  /**
+   * Jade-tablet anemometer: engraved direction dial + four wind-driven cups.
+   * `spin` drives cup rotation; `angle` (0-90 deg) drives the direction vane,
+   * dial needle and gust response so player input is immediately visible.
+   */
+  Renderer.drawRotor = function (ctx, radius, spin, glowStrength, options) {
+    var opt = options || {};
+    var angle = Math.max(0, Math.min(90, opt.angle || 0));
+    var wind = opt.wind !== undefined ? opt.wind : 50;
+    var calibrated = Boolean(opt.calibrated);
+    var tilt = opt.tilt || 0;
+    var r = radius;
+
     if (glowStrength) {
-      glow(ctx, 0, 0, radius * 1.55, 'rgba(108, 230, 184, ' + glowStrength + ')');
-    }
-    // Calibration ring with degree ticks
-    ctx.strokeStyle = P.goldDim;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * 1.22, 0, Math.PI * 2);
-    ctx.stroke();
-    for (var t = 0; t < 16; t++) {
-      var ta = (t / 16) * Math.PI * 2;
-      var inner = radius * (t % 4 === 0 ? 1.06 : 1.13);
-      line(ctx, Math.cos(ta) * inner, Math.sin(ta) * inner, Math.cos(ta) * radius * 1.22, Math.sin(ta) * radius * 1.22, P.goldDim, 1);
+      glow(ctx, 0, 0, r * 1.7, 'rgba(108, 230, 184, ' + glowStrength + ')');
     }
 
+    // Engraved octagonal jade tablet behind the cups.
+    var plate = [];
+    for (var p = 0; p < 8; p++) {
+      var pa = (p / 8) * Math.PI * 2 + Math.PI / 8;
+      plate.push([Math.cos(pa) * r * 1.34, Math.sin(pa) * r * 1.34]);
+    }
+    var jadeGrad = ctx.createLinearGradient(-r, -r, r, r);
+    jadeGrad.addColorStop(0, P.jadeDark);
+    jadeGrad.addColorStop(0.55, '#0e4135');
+    jadeGrad.addColorStop(1, P.stoneDeep);
+    polygon(ctx, plate, jadeGrad, P.goldDim, 1.5);
+    ctx.strokeStyle = 'rgba(124, 240, 195, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.16, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Engraved 0-90 degree calibration track (NW quadrant) with 10-degree ticks.
+    var startA = Math.PI;
+    var sweep = Math.PI * 0.5;
+    ctx.strokeStyle = 'rgba(232, 204, 134, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.04, startA, startA + sweep);
+    ctx.stroke();
+    for (var d = 0; d <= 90; d += 10) {
+      var ta = startA + sweep * (d / 90);
+      var tickInner = r * (d % 30 === 0 ? 0.90 : 0.96);
+      line(ctx, Math.cos(ta) * tickInner, Math.sin(ta) * tickInner, Math.cos(ta) * r * 1.04, Math.sin(ta) * r * 1.04, P.goldDim, d % 30 === 0 ? 1.4 : 0.9);
+    }
+    // Highlighted green live band around the player's chosen direction.
+    var needleA = startA + sweep * (angle / 90);
+    ctx.strokeStyle = calibrated ? P.jadeBright : P.gold;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.04, needleA - 0.08, needleA + 0.08);
+    ctx.stroke();
+
+    // Fixed "N" and "E" cardinal engravings at the ends of the arc.
+    ctx.fillStyle = P.goldDim;
+    ctx.font = '700 ' + Math.round(r * 0.22) + 'px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', -r * 1.04, -r * 0.16);
+    ctx.fillText('E', r * 0.16, -r * 1.04);
+
+    // Wind-speed motion arcs scale with live wind pressure.
+    var trailAlpha = Math.min(0.38, 0.06 + wind / 260);
+    ctx.strokeStyle = 'rgba(124, 240, 195, ' + trailAlpha.toFixed(3) + ')';
+    ctx.lineWidth = 1.5;
+    for (var a = 0; a < 3; a++) {
+      var aa = spin - 0.28 - a * 0.22;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.66 + a * 0.09), aa, aa + 0.42);
+      ctx.stroke();
+    }
+
+    // Directional vane: arrow points along the selected bearing, tail opposite.
     ctx.save();
-    ctx.rotate(angle);
+    ctx.rotate(needleA);
+    polygon(ctx, [[r * 0.96, 0], [r * 0.62, -r * 0.13], [r * 0.62, r * 0.13]], P.gold, P.stoneDeep, 0.8);
+    line(ctx, -r * 0.52, 0, r * 0.66, 0, P.gold, 2);
+    polygon(ctx, [[-r * 0.58, -r * 0.10], [-r * 0.58, r * 0.10], [-r * 0.76, 0]], P.goldDeep);
+    ctx.restore();
+
+    // Four-cup rotor driven by wind speed; cups show concave jade interior.
+    ctx.save();
+    ctx.rotate(spin + tilt * 0.35);
     for (var i = 0; i < 4; i++) {
       ctx.save();
       ctx.rotate((i * Math.PI) / 2);
-      line(ctx, 0, 0, radius * 0.84, 0, P.gold, 3);
-      var cupGrad = ctx.createLinearGradient(radius * 0.65, -radius * 0.2, radius * 1.02, radius * 0.2);
+      line(ctx, 0, 0, r * 0.80, 0, P.gold, 2.6);
+      var cupGrad = ctx.createLinearGradient(r * 0.62, -r * 0.2, r * 1.00, r * 0.2);
       cupGrad.addColorStop(0, P.jadeBright);
+      cupGrad.addColorStop(0.55, P.jadeMid);
       cupGrad.addColorStop(1, P.jadeDark);
       ctx.fillStyle = cupGrad;
       ctx.beginPath();
-      ctx.arc(radius * 0.88, 0, radius * 0.20, -Math.PI * 0.55, Math.PI * 0.55);
-      ctx.lineTo(radius * 0.88, 0);
+      ctx.arc(r * 0.86, 0, r * 0.21, -Math.PI * 0.58, Math.PI * 0.58);
+      ctx.lineTo(r * 0.86, 0);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = P.gold;
       ctx.lineWidth = 1.2;
       ctx.stroke();
+      // Interior hollow highlight makes rotation direction legible.
+      ctx.fillStyle = 'rgba(6, 33, 27, 0.55)';
+      ctx.beginPath();
+      ctx.arc(r * 0.84, 0, r * 0.11, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.lineTo(r * 0.84, 0);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
     ctx.restore();
 
+    // Central jade bearing cap and compass label for the selected direction.
     ctx.fillStyle = P.jadeDark;
     ctx.strokeStyle = P.gold;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = P.jadeBright;
+    ctx.fillStyle = calibrated ? P.jadeBright : P.cream;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.10, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.10, 0, Math.PI * 2);
     ctx.fill();
+    if (opt.showLabel) {
+      ctx.fillStyle = P.gold;
+      ctx.font = '700 ' + Math.round(r * 0.25) + 'px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(JA.compassLabel(angle), 0, r * 1.28);
+    }
+    ctx.textAlign = 'start';
   };
 
   /** Standalone signature anemometer (kept for reuse / decorative centerpiece). */
@@ -593,7 +674,7 @@
     ctx.fillStyle = P.stone;
     ctx.fillRect(-9, 14, 18, 150);
     polygon(ctx, [[-42, 164], [42, 164], [30, 150], [-30, 150]], P.stone, P.goldDim, 1.5);
-    Renderer.drawRotor(ctx, 92, angle, 0.22);
+    Renderer.drawRotor(ctx, 92, angle, 0.22, { angle: 45, wind: 55 });
     ctx.restore();
   };
 
@@ -669,25 +750,37 @@
       roundedRect(ctx, cxp + swing - 3, -130, 6, 13, 2, P.jadeMid, P.goldDim, 0.8);
     }
 
-    // Rotor mast, calibration arc and spinning jade anemometer
+    // Rotor mast, engraved 0-90 degree dial and wind-driven jade anemometer.
     ctx.fillStyle = P.goldDeep;
     ctx.fillRect(-3, -186, 6, 22);
-    // 0-90 calibration track with a gold marker at the player's chosen angle.
+    var towerWind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+    var dialAngle = Math.max(0, Math.min(90, tower.angle)) / 90 * Math.PI * 0.5;
     ctx.strokeStyle = P.goldDim;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, -186, 15, Math.PI, Math.PI * 1.5);
     ctx.stroke();
-    var marker = Math.PI + Math.PI * 0.5 * (tower.angle / 90);
-    ctx.fillStyle = P.jadeBright;
+    for (var a = 0; a <= 90; a += 15) {
+      var tickA = Math.PI + Math.PI * 0.5 * (a / 90);
+      line(ctx, Math.cos(tickA) * 11, -186 + Math.sin(tickA) * 11, Math.cos(tickA) * 15, -186 + Math.sin(tickA) * 15, P.goldDim, 1);
+    }
+    // Needle shows the player's current direction immediately.
+    line(ctx, 0, -186, Math.cos(Math.PI + dialAngle) * 14, -186 + Math.sin(Math.PI + dialAngle) * 14, tower.calibrated ? P.jadeBright : P.gold, 2.2);
+    ctx.fillStyle = P.gold;
     ctx.beginPath();
-    ctx.arc(Math.cos(marker) * 15, -186 + Math.sin(marker) * 15, 3, 0, Math.PI * 2);
+    ctx.arc(0, -186, 2.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(0, -202);
-    var rotorAngle = tower.spin !== undefined ? tower.spin : tower.angle + time * tower.speed;
-    Renderer.drawRotor(ctx, 42, rotorAngle, tower.calibrated ? 0.34 : 0.20);
+    var rotorSpin = tower.spin !== undefined ? tower.spin : tower.angle + time * tower.speed;
+    Renderer.drawRotor(ctx, 42, rotorSpin, tower.calibrated ? 0.34 : 0.20, {
+      angle: tower.angle,
+      wind: towerWind,
+      tilt: tower.tilt || 0,
+      calibrated: tower.calibrated,
+      showLabel: true
+    });
     ctx.restore();
 
     ctx.restore();
@@ -761,7 +854,7 @@
 
     // Selection plaque with live angle, wind speed and target.
     var wind = Math.round(player.windSpeed(tower));
-    var label = tower.name.toUpperCase() + '  ·  ' + Math.round(tower.angle) + '°  ·  ' + wind + ' / ' + Math.round(tower.target) + ' kt';
+    var label = tower.name.toUpperCase() + '  ·  ' + Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) + '  ·  ' + wind + ' / ' + Math.round(tower.target) + ' kt';
     ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
     var tw = ctx.measureText(label).width;
     var pw = tw + 30;

@@ -251,7 +251,7 @@
     hud.status.textContent = labels[this.state] || this.state;
     hud.status.dataset.state = this.state.toLowerCase();
     hud.name.textContent = tower ? tower.name : 'Select a tower';
-    hud.angle.textContent = tower ? Math.round(tower.angle) + '°' : '--°';
+    hud.angle.textContent = tower ? Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) : '--°';
 
     var active = tower || this.towers()[0];
     hud.wind.textContent = tower ? Math.round(this.windSpeed(tower)) + ' kt' : '--';

@@ -87,7 +87,8 @@
     return JA.TOWERS.map(function (t) {
       return {
         x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed,
-        target: t.target, baseWind: t.baseWind, name: t.name, spin: t.angle, calibrated: false
+        target: t.target, baseWind: t.baseWind, name: t.name,
+        spin: (t.angle * Math.PI) / 180, tilt: 0, spinRate: 0, calibrated: false
       };
     });
   };
@@ -176,7 +177,13 @@
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
 
     for (var t = 0; t < this.towers.length; t++) {
-      this.towers[t].spin = (this.towers[t].spin || 0) + (0.45 + t * 0.05) * dt;
+      var tower = this.towers[t];
+      var wind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+      var A = JA.ANEMOMETER;
+      var gust = Math.sin(this.time * 1.7 + t * 1.3) * A.gustAmplitude;
+      tower.spinRate = A.minSpin + wind * A.windSpinScale + gust;
+      tower.spin = ((tower.spin || 0) + tower.spinRate * dt) % (Math.PI * 2);
+      tower.tilt = Math.sin(this.time * 1.3 + t * 0.9) * A.tiltRange * (0.35 + wind / 150);
     }
     this.player.update(dt);
 

@@ -42,6 +42,22 @@
     yellowTolerance: 12
   });
 
+  /** Jade-tablet anemometer rotor tuning. */
+  JA.ANEMOMETER = Object.freeze({
+    minSpin: 0.25,
+    windSpinScale: 0.038,
+    gustAmplitude: 0.16,
+    tiltRange: 0.42
+  });
+
+  var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+  /** Convert a 0-90 rotor angle into a readable compass bearing. */
+  JA.compassLabel = function (angle) {
+    var index = Math.round(Math.max(0, Math.min(90, angle)) / 22.5) % 16;
+    return COMPASS[index];
+  };
+
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
     { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'A calm terrace to learn the jade rotors and wind gauges.' },
@@ -93,9 +109,9 @@
 
   /** Decorative calibration towers shown behind the main menu. */
   JA.TOWERS = Object.freeze([
-    { x: 260, y: 572, scale: 0.95, angle: 0.35, speed: 0.52, target: 42, baseWind: 46, name: 'West Pavilion' },
-    { x: 640, y: 560, scale: 1.08, angle: 1.20, speed: 0.65, target: 58, baseWind: 50, name: 'Imperial Terrace' },
-    { x: 1020, y: 572, scale: 0.95, angle: 2.10, speed: 0.48, target: 34, baseWind: 48, name: 'East Pavilion' }
+    { x: 260, y: 572, scale: 0.95, angle: 30, speed: 0.52, target: 42, baseWind: 46, name: 'West Pavilion' },
+    { x: 640, y: 560, scale: 1.08, angle: 55, speed: 0.65, target: 58, baseWind: 50, name: 'Imperial Terrace' },
+    { x: 1020, y: 572, scale: 0.95, angle: 75, speed: 0.48, target: 34, baseWind: 48, name: 'East Pavilion' }
   ]);
 
   /** Terrace positions for 2-6 interactive towers. */
@@ -139,6 +155,9 @@
         target: target,
         angle: Math.round(startAngle / 5) * 5,
         speed: 0.45 + i * 0.05,
+        spin: (Math.round(startAngle / 5) * 5 * Math.PI) / 180,
+        spinRate: 0,
+        tilt: 0,
         calibrated: false
       });
     }

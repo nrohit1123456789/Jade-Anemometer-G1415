@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 4 - Player System** adds tower selection, calibration and responsive mouse/touch/keyboard controls on top of the Phase 3 main menu and the Phase 2 layered imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 5 - Jade Anemometer** adds the functional jade-tablet anemometer with wind-driven four-cup rotors, engraved 0°–90° direction dials and compass vanes, building on the Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -13,7 +13,7 @@ A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 4 - Pl
 │   ├── config.js       # Logical viewport, palette, states, levels and tuning values
 │   ├── audio.js        # Web Audio API UI chimes and persisted sound preference
 │   ├── canvas.js       # HiDPI canvas sizing and letterboxed scaling
-│   ├── renderer.js     # Layered 2D garden, towers and selection indicators
+│   ├── renderer.js     # Layered 2D garden, jade-tablet anemometers and indicators
 │   ├── player.js       # Tower selection, calibration, player states and input
 │   ├── game.js         # State machine, animation loop, parallax and environment state
 │   └── main.js         # Bootstrap and UI/game state synchronization
@@ -43,7 +43,9 @@ Then visit `http://localhost:8145`.
 | **Exit** | Confirm and leave the session; re-enter from the farewell screen |
 | `P` / `Esc` | Pause, resume, or close an open menu dialog |
 
-### Tower Controls (Phase 4)
+### Tower Controls & Jade Anemometer
+
+Each tower carries a jade-tablet anemometer: an engraved N→E 0°–90° dial, a compass direction vane that turns immediately with player input, a live wind gauge needle, and four concave jade cups whose spin rate scales with the measured wind speed.
 
 | Input | Action |
 | :--- | :--- |
