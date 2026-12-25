@@ -1,0 +1,388 @@
+/* ==========================================================================
+   Jade Anemometer - responsive layout, HUD and initial game screen
+   ========================================================================== */
+
+:root {
+  --bg-deep: #071a17;
+  --panel: rgba(9, 30, 26, 0.86);
+  --panel-border: rgba(232, 204, 134, 0.42);
+  --jade: #6ce6b8;
+  --jade-dim: #2fa77f;
+  --gold: #e8cc86;
+  --cream: #f5f1e4;
+  --muted: #a6c4b7;
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --radius: 18px;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--cream);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ----------------------------- HUD --------------------------------------- */
+
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) 14px;
+  background: linear-gradient(180deg, rgba(7, 26, 23, 0.92), rgba(7, 26, 23, 0));
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+}
+
+.hud-emblem {
+  color: var(--jade);
+  font-size: 1.2em;
+}
+
+.hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+  font-size: clamp(0.72rem, 1.4vw, 0.9rem);
+}
+
+.hud-label {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.72em;
+}
+
+.hud-value {
+  color: var(--cream);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--gold);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.btn-icon:hover,
+.btn-icon:focus-visible {
+  border-color: var(--jade);
+  transform: translateY(-1px);
+}
+
+/* --------------------------- Overlays ------------------------------------ */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 4vw, 40px);
+  background: radial-gradient(circle at 50% 45%, rgba(7, 26, 23, 0.25), rgba(7, 26, 23, 0.78) 78%);
+}
+
+.menu-card {
+  width: min(100%, 540px);
+  padding: clamp(26px, 5vw, 46px) clamp(22px, 5vw, 48px);
+  text-align: center;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, rgba(16, 48, 40, 0.94), rgba(8, 26, 22, 0.94));
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(245, 241, 228, 0.08);
+  backdrop-filter: blur(10px);
+  animation: rise 0.45s ease-out both;
+}
+
+.menu-card--compact {
+  width: min(100%, 400px);
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--jade);
+  font-size: clamp(0.68rem, 1.5vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  background: linear-gradient(180deg, var(--cream), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+h2 {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  color: var(--gold);
+}
+
+.subtitle {
+  margin: 16px auto 0;
+  max-width: 38ch;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 2vw, 1.05rem);
+  line-height: 1.6;
+}
+
+.menu-divider {
+  width: 72px;
+  height: 2px;
+  margin: 26px auto;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.btn-primary,
+.btn-secondary {
+  min-width: 190px;
+  padding: 14px 28px;
+  border-radius: 999px;
+  font-size: clamp(0.9rem, 1.8vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.btn-primary {
+  border: 1px solid var(--jade);
+  background: linear-gradient(135deg, var(--jade), var(--jade-dim));
+  color: #06221b;
+  box-shadow: 0 10px 30px rgba(47, 167, 127, 0.35);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(108, 230, 184, 0.45);
+}
+
+.btn-secondary {
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--gold);
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus-visible {
+  background: rgba(232, 204, 134, 0.1);
+  transform: translateY(-2px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.hint {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: clamp(0.75rem, 1.5vw, 0.85rem);
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  background: rgba(245, 241, 228, 0.07);
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.9em;
+}
+
+/* -------------------------- Ready banner --------------------------------- */
+
+.ready-banner {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 15;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: clamp(0.75rem, 1.5vw, 0.88rem);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.ready-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jade);
+  box-shadow: 0 0 10px var(--jade);
+}
+
+/* ------------------------ Responsive tweaks ------------------------------ */
+
+@media (max-width: 600px) {
+  .hud {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hud-brand {
+    order: 1;
+  }
+
+  .hud-actions {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .hud-stats {
+    order: 3;
+    width: 100%;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (max-height: 520px) {
+  .menu-card {
+    padding: 18px 22px;
+  }
+
+  .menu-divider {
+    margin: 14px auto;
+  }
+
+  .subtitle {
+    margin-top: 8px;
+  }
+
+  .hint {
+    margin-top: 10px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-card {
+    animation: none;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-icon {
+    transition: none;
+  }
+}
