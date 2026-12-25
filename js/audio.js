@@ -75,7 +75,10 @@
       impact: [146.83, 0.22],
       brace: [880, 0.18],
       victory: [783.99, 0.30],
-      exit: [329.63, 0.20]
+      exit: [329.63, 0.20],
+      equalize: [523.25, 0.16],
+      fail: [146.83, 0.18],
+      warning: [246.94, 0.20]
     };
     var spec = notes[name] || notes.click;
     var now = this.ctx.currentTime;

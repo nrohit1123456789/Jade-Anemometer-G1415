@@ -212,6 +212,13 @@
     }
     this.syncHUD();
     this.game.evaluateCompletion();
+    if (!this.game.winSummary) {
+      // Stage not won yet; play fail if spread exceeded
+      var res = this.game.evaluateCompletion(this.towers);
+      if (!res.ok && res.reason === 'spread') {
+        Audio.play('fail');
+      }
+    }
     return true;
   };
 

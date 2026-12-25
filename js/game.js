@@ -207,8 +207,18 @@
       })
     };
     Audio.play('victory');
+    Audio.play('equalize');
     this.setState(JA.STATE.WON);
     this.onWin(this.winSummary);
+    return true;
+  };
+
+  /** Return true when the stage is lost (spread too wide, timeout, etc.). */
+  Game.prototype.evaluateFailure = function () {
+    if (this.state !== JA.STATE.PLAYING || !this.towers.length) return false;
+    Audio.play('fail');
+    this.setState(JA.STATE.MENU);
+    this.onFail();
     return true;
   };
 
