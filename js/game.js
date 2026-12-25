@@ -11,6 +11,8 @@
   function Game(options) {
     this.canvasManager = new JA.CanvasManager(options.canvas);
     this.onStateChange = options.onStateChange || function () {};
+    this.onPlayerStateChange = options.onPlayerStateChange || function () {};
+    this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
     this.time = 0;
@@ -23,9 +25,8 @@
     this.windStreaks = this.createWindStreaks(JA.SETTINGS.windStreakCount);
     this.clouds = this.createClouds(JA.SETTINGS.cloudCount);
     this.motes = this.createMotes(JA.SETTINGS.moteCount);
-    this.towers = JA.TOWERS.map(function (t) {
-      return { x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed, target: t.target, name: t.name };
-    });
+    this.towers = this.decorativeTowers();
+    this.player = new JA.Player(this);
 
     this.tick = this.tick.bind(this);
     this.handleResize = this.canvasManager.resize.bind(this.canvasManager);
@@ -82,6 +83,15 @@
     return motes;
   };
 
+  Game.prototype.decorativeTowers = function () {
+    return JA.TOWERS.map(function (t) {
+      return {
+        x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed,
+        target: t.target, baseWind: t.baseWind, name: t.name, spin: t.angle, calibrated: false
+      };
+    });
+  };
+
   Game.prototype.handlePointerMove = function (event) {
     var pt = this.canvasManager.toLogical(event.clientX, event.clientY);
     this.targetParallax = ((pt.x / JA.VIEW.width) - 0.5) * -2 * JA.SETTINGS.parallaxStrength;
@@ -90,6 +100,10 @@
   Game.prototype.setState = function (next) {
     if (this.state === next) return;
     this.state = next;
+    if (next === JA.STATE.MENU || next === JA.STATE.EXITED) {
+      this.towers = this.decorativeTowers();
+      this.player.reset();
+    }
     this.onStateChange(next);
   };
 
@@ -100,8 +114,19 @@
     return true;
   };
 
-  Game.prototype.start = function () {
+  Game.prototype.startLevel = function (levelId) {
+    this.setLevel(levelId);
+    this.towers = JA.createLevelTowers(this.selectedLevel);
+    this.player.reset();
     this.setState(JA.STATE.PLAYING);
+  };
+
+  Game.prototype.restartLevel = function () {
+    this.startLevel(this.selectedLevel);
+  };
+
+  Game.prototype.start = function () {
+    this.startLevel(this.selectedLevel);
   };
 
   Game.prototype.exit = function () {
@@ -150,6 +175,11 @@
     this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
 
+    for (var t = 0; t < this.towers.length; t++) {
+      this.towers[t].spin = (this.towers[t].spin || 0) + (0.45 + t * 0.05) * dt;
+    }
+    this.player.update(dt);
+
     var w = JA.VIEW.width;
     for (var i = 0; i < this.windStreaks.length; i++) {
       var s = this.windStreaks[i];
@@ -176,7 +206,8 @@
       windStreaks: this.windStreaks,
       clouds: this.clouds,
       motes: this.motes,
-      towers: this.towers
+      towers: this.towers,
+      player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null
     });
     cm.endFrame();
   };

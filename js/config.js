@@ -22,6 +22,26 @@
     EXITED: 'EXITED'
   });
 
+  /** Player interaction states during a stage. */
+  JA.PLAYER_STATE = Object.freeze({
+    IDLE: 'IDLE',
+    SELECTING: 'SELECTING',
+    ADJUSTING: 'ADJUSTING',
+    CALIBRATED: 'CALIBRATED',
+    COMPLETE: 'COMPLETE'
+  });
+
+  /** Calibration tuning shared by the player and renderer. */
+  JA.CALIBRATION = Object.freeze({
+    minAngle: 0,
+    maxAngle: 90,
+    step: 5,
+    fineStep: 1,
+    dragSensitivity: 0.36,
+    greenTolerance: 1.5,
+    yellowTolerance: 12
+  });
+
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
     { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'A calm terrace to learn the jade rotors and wind gauges.' },
@@ -71,12 +91,59 @@
     shadow: 'rgba(3, 14, 12, 0.45)'
   });
 
-  /** Decorative calibration towers placed on the main terrace. */
+  /** Decorative calibration towers shown behind the main menu. */
   JA.TOWERS = Object.freeze([
-    { x: 260, y: 572, scale: 0.95, angle: 0.35, speed: 0.52, target: 42, name: 'West Pavilion' },
-    { x: 640, y: 560, scale: 1.08, angle: 1.20, speed: 0.65, target: 58, name: 'Imperial Terrace' },
-    { x: 1020, y: 572, scale: 0.95, angle: 2.10, speed: 0.48, target: 34, name: 'East Pavilion' }
+    { x: 260, y: 572, scale: 0.95, angle: 0.35, speed: 0.52, target: 42, baseWind: 46, name: 'West Pavilion' },
+    { x: 640, y: 560, scale: 1.08, angle: 1.20, speed: 0.65, target: 58, baseWind: 50, name: 'Imperial Terrace' },
+    { x: 1020, y: 572, scale: 0.95, angle: 2.10, speed: 0.48, target: 34, baseWind: 48, name: 'East Pavilion' }
   ]);
+
+  /** Terrace positions for 2-6 interactive towers. */
+  JA.TOWER_SLOTS = Object.freeze({
+    2: [{ x: 420, y: 566, scale: 1.02 }, { x: 860, y: 566, scale: 1.02 }],
+    3: [{ x: 260, y: 572, scale: 0.95 }, { x: 640, y: 560, scale: 1.08 }, { x: 1020, y: 572, scale: 0.95 }],
+    4: [{ x: 200, y: 568, scale: 0.86 }, { x: 490, y: 560, scale: 0.86 }, { x: 790, y: 560, scale: 0.86 }, { x: 1080, y: 568, scale: 0.86 }],
+    5: [{ x: 160, y: 568, scale: 0.78 }, { x: 400, y: 560, scale: 0.78 }, { x: 640, y: 556, scale: 0.78 }, { x: 880, y: 560, scale: 0.78 }, { x: 1120, y: 568, scale: 0.78 }],
+    6: [{ x: 140, y: 568, scale: 0.72 }, { x: 336, y: 560, scale: 0.72 }, { x: 532, y: 556, scale: 0.72 }, { x: 748, y: 556, scale: 0.72 }, { x: 944, y: 560, scale: 0.72 }, { x: 1140, y: 568, scale: 0.72 }]
+  });
+
+  var TOWER_NAMES = ['West Pavilion', 'Jade Terrace', 'Imperial Spire', 'Lotus Watch', 'Cloud Gate', 'East Pavilion'];
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  /** Deterministic wind-speed formula used for calibration. */
+  JA.windSpeedFor = function (baseWind, angle) {
+    return clamp(baseWind + (angle - 45) * 0.8, 0, 100);
+  };
+
+  /** Build the interactive tower set for a given stage (1-5). */
+  JA.createLevelTowers = function (levelId) {
+    var count = Math.min(6, Math.max(2, levelId + 1));
+    var slots = JA.TOWER_SLOTS[count];
+    var towers = [];
+    for (var i = 0; i < count; i++) {
+      var baseWind = 30 + ((i * 13 + levelId * 7) % 45);
+      var solutionAngle = 25 + ((i * 17 + levelId * 11) % 50);
+      var target = clamp(Math.round(JA.windSpeedFor(baseWind, solutionAngle)), 5, 95);
+      var offset = (i % 2 === 0 ? -1 : 1) * (18 + (i * 3 + levelId) % 10);
+      var startAngle = clamp(solutionAngle + offset, 0, 90);
+      towers.push({
+        id: i + 1,
+        name: TOWER_NAMES[i],
+        x: slots[i].x,
+        y: slots[i].y,
+        scale: slots[i].scale,
+        baseWind: baseWind,
+        target: target,
+        angle: Math.round(startAngle / 5) * 5,
+        speed: 0.45 + i * 0.05,
+        calibrated: false
+      });
+    }
+    return towers;
+  };
 
   /** Tuning values for the ambient animation on the title / ready screen. */
   JA.SETTINGS = Object.freeze({

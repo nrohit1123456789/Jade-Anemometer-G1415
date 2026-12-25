@@ -644,7 +644,8 @@
     ctx.beginPath();
     ctx.arc(gx, gy + 9, 15, Math.PI + Math.PI * (tower.target / 100), Math.PI + Math.PI * ((tower.target + 12) / 100));
     ctx.stroke();
-    var needle = Math.PI + Math.PI * Math.abs(Math.sin(time * 0.55 + tower.angle));
+    var wind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+    var needle = Math.PI + Math.PI * Math.max(0, Math.min(1, wind / 100));
     line(ctx, gx, gy + 9, gx + Math.cos(needle) * 13, gy + 9 + Math.sin(needle) * 13, P.gold, 1.8);
     ctx.fillStyle = P.gold;
     ctx.beginPath();
@@ -668,13 +669,25 @@
       roundedRect(ctx, cxp + swing - 3, -130, 6, 13, 2, P.jadeMid, P.goldDim, 0.8);
     }
 
-    // Rotor mast and spinning jade anemometer
+    // Rotor mast, calibration arc and spinning jade anemometer
     ctx.fillStyle = P.goldDeep;
     ctx.fillRect(-3, -186, 6, 22);
+    // 0-90 calibration track with a gold marker at the player's chosen angle.
+    ctx.strokeStyle = P.goldDim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -186, 15, Math.PI, Math.PI * 1.5);
+    ctx.stroke();
+    var marker = Math.PI + Math.PI * 0.5 * (tower.angle / 90);
+    ctx.fillStyle = P.jadeBright;
+    ctx.beginPath();
+    ctx.arc(Math.cos(marker) * 15, -186 + Math.sin(marker) * 15, 3, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.save();
     ctx.translate(0, -202);
-    var rotorAngle = tower.angle + time * tower.speed;
-    Renderer.drawRotor(ctx, 42, rotorAngle, 0.20);
+    var rotorAngle = tower.spin !== undefined ? tower.spin : tower.angle + time * tower.speed;
+    Renderer.drawRotor(ctx, 42, rotorAngle, tower.calibrated ? 0.34 : 0.20);
     ctx.restore();
 
     ctx.restore();
@@ -682,6 +695,107 @@
 
   Renderer.drawTowers = function (ctx, towers, time) {
     for (var i = 0; i < towers.length; i++) Renderer.drawTower(ctx, towers[i], time);
+  };
+
+  /** Selection, hover and calibration feedback drawn above the towers. */
+  Renderer.drawPlayerIndicators = function (ctx, player, time) {
+    var towers = player.game.towers;
+    var gaugeColor = { green: P.jadeBright, yellow: P.gold, red: '#e87e71' };
+
+    // Hover outline (soft jade bracket around the tower).
+    if (player.hoveredIndex >= 0 && player.hoveredIndex !== player.selectedIndex) {
+      var ht = towers[player.hoveredIndex];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(124, 240, 195, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.strokeRect(ht.x - 60 * ht.scale, ht.y - 250 * ht.scale, 120 * ht.scale, 258 * ht.scale);
+      ctx.restore();
+    }
+
+    // Calibration badges on every aligned tower.
+    for (var i = 0; i < towers.length; i++) {
+      var ct = towers[i];
+      if (!ct.calibrated) continue;
+      var bx = ct.x + 48 * ct.scale;
+      var by = ct.y - 202 * ct.scale;
+      glow(ctx, bx, by, 22, 'rgba(124, 240, 195, 0.35)');
+      ctx.fillStyle = P.jadeMid;
+      ctx.strokeStyle = P.gold;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#06221b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, by);
+      ctx.lineTo(bx - 1, by + 4);
+      ctx.lineTo(bx + 6, by - 4);
+      ctx.stroke();
+    }
+
+    var tower = player.selected();
+    if (!tower) return;
+    var state = player.gaugeState(tower);
+    var accent = gaugeColor[state];
+    var pulse = 0.6 + 0.4 * Math.sin(time * 3.5);
+
+    ctx.save();
+    // Animated dashed gold selection ring at the plinth.
+    ctx.strokeStyle = tower.calibrated ? P.jadeBright : P.gold;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 8]);
+    ctx.lineDashOffset = -time * 28;
+    ctx.beginPath();
+    ctx.ellipse(tower.x, tower.y + 2, 74 * tower.scale, 18 * tower.scale, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Floating directional chevron above the rotor.
+    var ay = tower.y - 268 * tower.scale - Math.sin(time * 4) * 4;
+    ctx.globalAlpha = pulse;
+    polygon(ctx, [[tower.x - 9, ay + 9], [tower.x + 9, ay + 9], [tower.x, ay - 3]], accent);
+    ctx.globalAlpha = 1;
+
+    // Selection plaque with live angle, wind speed and target.
+    var wind = Math.round(player.windSpeed(tower));
+    var label = tower.name.toUpperCase() + '  ·  ' + Math.round(tower.angle) + '°  ·  ' + wind + ' / ' + Math.round(tower.target) + ' kt';
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+    var tw = ctx.measureText(label).width;
+    var pw = tw + 30;
+    var px = Math.max(8, Math.min(W - pw - 8, tower.x - pw / 2));
+    var py = tower.y + 14;
+    roundedRect(ctx, px, py, pw, 28, 14, 'rgba(7, 26, 23, 0.92)', accent, 1.6);
+    ctx.fillStyle = accent;
+    ctx.fillText(label, px + 15, py + 18);
+
+    // Live adjustment readout near the rotor when dragging / adjusting.
+    if (player.state === JA.PLAYER_STATE.ADJUSTING || player.dragging) {
+      var readout = Math.round(tower.angle) + '°  →  ' + wind + ' kt';
+      ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
+      var rw = ctx.measureText(readout).width + 24;
+      var rx = Math.max(8, Math.min(W - rw - 8, tower.x - rw / 2));
+      var ry = tower.y - 236 * tower.scale;
+      roundedRect(ctx, rx, ry, rw, 26, 13, 'rgba(7, 26, 23, 0.94)', accent, 1.5);
+      ctx.fillStyle = P.cream;
+      ctx.fillText(readout, rx + 12, ry + 17);
+    }
+
+    // Transient feedback message (calibrated / not aligned).
+    if (player.flashMessage) {
+      ctx.globalAlpha = Math.min(1, player.flashTimer * 1.5);
+      ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+      var fw = ctx.measureText(player.flashMessage).width + 30;
+      var fx = Math.max(8, Math.min(W - fw - 8, tower.x - fw / 2));
+      var fy = tower.y - 282 * tower.scale;
+      roundedRect(ctx, fx, fy, fw, 30, 15, 'rgba(7, 26, 23, 0.95)', player.flashMessage.indexOf('calibrated') >= 0 ? P.jadeBright : '#e87e71', 1.5);
+      ctx.fillStyle = P.cream;
+      ctx.fillText(player.flashMessage, fx + 15, fy + 20);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
   };
 
   /* --------------------------- foreground -------------------------------- */
@@ -744,6 +858,7 @@
     Renderer.drawTerraces(ctx, W, H);
     Renderer.drawJadeDecorations(ctx, W, H, time);
     Renderer.drawTowers(ctx, env.towers, time);
+    if (env.player) Renderer.drawPlayerIndicators(ctx, env.player, time);
     Renderer.drawForeground(ctx, W, H, time);
     Renderer.drawMotes(ctx, env.motes, time);
   };

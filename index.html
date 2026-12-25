@@ -160,10 +160,24 @@
       </div>
     </section>
 
-    <!-- Phase 2 status banner shown during the playable shell -->
-    <div id="ready-banner" class="ready-banner hidden" role="status">
-      <span class="ready-dot" aria-hidden="true"></span>
-      <span>Garden ready — calibration challenges arrive in the next phase.</span>
+    <!-- Interactive tower control bar shown during gameplay -->
+    <div id="player-bar" class="player-bar hidden" aria-label="Tower controls">
+      <div class="player-info">
+        <span id="player-tower-name" class="player-name">Select a tower</span>
+        <span id="player-status" class="player-status" data-state="idle">Idle</span>
+      </div>
+      <div class="player-metrics">
+        <div class="player-metric"><span class="metric-label">Angle</span><span id="player-angle" class="metric-value">--°</span></div>
+        <div class="player-metric"><span class="metric-label">Wind</span><span id="player-wind" class="metric-value">--</span></div>
+        <div class="player-metric"><span class="metric-label">Target</span><span id="player-target" class="metric-value">--</span></div>
+        <span id="player-gauge" class="player-gauge" data-level="neutral">No selection</span>
+      </div>
+      <div class="player-controls">
+        <button id="angle-down" class="btn-control" type="button" aria-label="Decrease rotor angle">−</button>
+        <button id="angle-up" class="btn-control" type="button" aria-label="Increase rotor angle">+</button>
+        <button id="confirm-button" class="btn btn-primary btn-compact" type="button">Confirm</button>
+      </div>
+      <p class="player-hint">Click / W S select · Drag / A D turn · Shift for 1° · Space confirm · R restart</p>
     </div>
   </div>
 
@@ -171,6 +185,7 @@
   <script src="js/audio.js"></script>
   <script src="js/canvas.js"></script>
   <script src="js/renderer.js"></script>
+  <script src="js/player.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

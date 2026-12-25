@@ -69,6 +69,8 @@
       close: [392, 0.09],
       select: [587.33, 0.12],
       confirm: [659.25, 0.14],
+      calibrate: [783.99, 0.18],
+      error: [220, 0.14],
       exit: [329.63, 0.20]
     };
     var spec = notes[name] || notes.click;

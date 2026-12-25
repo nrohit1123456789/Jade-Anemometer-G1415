@@ -1,0 +1,269 @@
+/**
+ * Player - tower selection, calibration and responsive input handling.
+ * Supports mouse, touch and keyboard with explicit player states.
+ */
+(function (global) {
+  'use strict';
+
+  var JA = (global.JadeAnemometer = global.JadeAnemometer || {});
+  var PS = JA.PLAYER_STATE;
+  var C = JA.CALIBRATION;
+  var Audio = JA.Audio;
+
+  function clampAngle(angle) {
+    return Math.max(C.minAngle, Math.min(C.maxAngle, angle));
+  }
+
+  function Player(game) {
+    this.game = game;
+    this.canvas = game.canvasManager.canvas;
+    this.state = PS.IDLE;
+    this.selectedIndex = -1;
+    this.hoveredIndex = -1;
+    this.dragging = false;
+    this.dragStartY = 0;
+    this.dragStartAngle = 0;
+    this.flashMessage = '';
+    this.flashTimer = 0;
+    this.lastAdjustSound = 0;
+
+    this.onPointerDown = this.onPointerDown.bind(this);
+    this.onPointerMove = this.onPointerMove.bind(this);
+    this.onPointerUp = this.onPointerUp.bind(this);
+    this.onWheel = this.onWheel.bind(this);
+    this.onKeyDown = this.onKeyDown.bind(this);
+
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointermove', this.onPointerMove);
+    global.addEventListener('pointerup', this.onPointerUp);
+    global.addEventListener('pointercancel', this.onPointerUp);
+    this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    document.addEventListener('keydown', this.onKeyDown);
+  }
+
+  Player.prototype.towers = function () {
+    return this.game.towers;
+  };
+
+  Player.prototype.selected = function () {
+    return this.selectedIndex >= 0 ? this.towers()[this.selectedIndex] : null;
+  };
+
+  Player.prototype.setState = function (next) {
+    if (this.state === next) return;
+    this.state = next;
+    if (this.game.onPlayerStateChange) this.game.onPlayerStateChange(next);
+  };
+
+  Player.prototype.windSpeed = function (tower) {
+    return JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+  };
+
+  Player.prototype.gaugeState = function (tower) {
+    var delta = Math.abs(this.windSpeed(tower) - tower.target);
+    if (delta <= C.greenTolerance) return 'green';
+    if (delta <= C.yellowTolerance) return 'yellow';
+    return 'red';
+  };
+
+  Player.prototype.hitTest = function (pt) {
+    var towers = this.towers();
+    for (var i = towers.length - 1; i >= 0; i--) {
+      var t = towers[i];
+      var halfW = 64 * t.scale;
+      var top = t.y - 256 * t.scale;
+      var bottom = t.y + 10;
+      if (pt.x >= t.x - halfW && pt.x <= t.x + halfW && pt.y >= top && pt.y <= bottom) return i;
+    }
+    return -1;
+  };
+
+  Player.prototype.flash = function (message, duration) {
+    this.flashMessage = message;
+    this.flashTimer = duration || 1.8;
+  };
+
+  Player.prototype.select = function (index, silent) {
+    var towers = this.towers();
+    if (index < 0 || index >= towers.length) return;
+    this.selectedIndex = index;
+    var tower = towers[index];
+    this.setState(tower.calibrated ? PS.CALIBRATED : PS.SELECTING);
+    if (!silent) Audio.play('select');
+    this.syncHUD();
+  };
+
+  Player.prototype.cycle = function (direction) {
+    var count = this.towers().length;
+    if (!count) return;
+    var next = this.selectedIndex < 0
+      ? (direction > 0 ? 0 : count - 1)
+      : (this.selectedIndex + direction + count) % count;
+    this.select(next);
+  };
+
+  Player.prototype.adjust = function (delta, silent) {
+    var tower = this.selected();
+    if (!tower || tower.calibrated) return;
+    var next = clampAngle(tower.angle + delta);
+    if (next === tower.angle) return;
+    tower.angle = next;
+    this.setState(PS.ADJUSTING);
+    var now = performance.now();
+    if (!silent && now - this.lastAdjustSound > 90) {
+      Audio.play('click');
+      this.lastAdjustSound = now;
+    }
+    this.syncHUD();
+  };
+
+  Player.prototype.confirm = function () {
+    var tower = this.selected();
+    if (!tower) {
+      this.flash('Select a tower first', 1.4);
+      Audio.play('error');
+      return false;
+    }
+    if (tower.calibrated) {
+      this.flash('Tower already calibrated', 1.2);
+      return true;
+    }
+    if (this.gaugeState(tower) === 'green') {
+      tower.calibrated = true;
+      var allDone = this.towers().every(function (t) { return t.calibrated; });
+      this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
+      this.flash(tower.name + ' calibrated!', 1.6);
+      Audio.play('calibrate');
+      this.syncHUD();
+      return true;
+    }
+    this.flash('Not aligned — match the green target', 1.7);
+    Audio.play('error');
+    return false;
+  };
+
+  /** Reset player interaction state when a stage starts or restarts. */
+  Player.prototype.reset = function () {
+    this.selectedIndex = -1;
+    this.hoveredIndex = -1;
+    this.dragging = false;
+    this.flashMessage = '';
+    this.flashTimer = 0;
+    this.setState(PS.IDLE);
+    this.syncHUD();
+  };
+
+  Player.prototype.onPointerDown = function (event) {
+    if (this.game.state !== JA.STATE.PLAYING) return;
+    var pt = this.game.canvasManager.toLogical(event.clientX, event.clientY);
+    var index = this.hitTest(pt);
+    if (index < 0) {
+      this.dragging = false;
+      return;
+    }
+    this.select(index);
+    this.dragging = true;
+    this.dragStartY = pt.y;
+    this.dragStartAngle = this.towers()[index].angle;
+    this.canvas.classList.add('is-dragging');
+    if (this.canvas.setPointerCapture) {
+      try { this.canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+    }
+  };
+
+  Player.prototype.onPointerMove = function (event) {
+    if (this.game.state !== JA.STATE.PLAYING) return;
+    var pt = this.game.canvasManager.toLogical(event.clientX, event.clientY);
+    this.hoveredIndex = this.hitTest(pt);
+    this.canvas.classList.toggle('is-hovering-tower', this.hoveredIndex >= 0);
+    if (this.dragging && this.selectedIndex >= 0) {
+      var delta = (this.dragStartY - pt.y) * C.dragSensitivity;
+      var targetAngle = clampAngle(this.dragStartAngle + delta);
+      var tower = this.selected();
+      if (tower) {
+        var rounded = Math.round(targetAngle / C.fineStep) * C.fineStep;
+        if (rounded !== tower.angle) this.adjust(rounded - tower.angle);
+      }
+    }
+  };
+
+  Player.prototype.onPointerUp = function () {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.canvas.classList.remove('is-dragging');
+    var tower = this.selected();
+    if (tower) this.setState(tower.calibrated ? PS.CALIBRATED : PS.SELECTING);
+  };
+
+  Player.prototype.onWheel = function (event) {
+    if (this.game.state !== JA.STATE.PLAYING) return;
+    event.preventDefault();
+    var pt = this.game.canvasManager.toLogical(event.clientX, event.clientY);
+    var index = this.hitTest(pt);
+    if (index >= 0 && index !== this.selectedIndex) this.select(index, true);
+    if (this.selectedIndex >= 0) this.adjust(event.deltaY < 0 ? C.step : -C.step);
+  };
+
+  Player.prototype.onKeyDown = function (event) {
+    if (this.game.state !== JA.STATE.PLAYING) return;
+    var key = event.key;
+    var step = event.shiftKey ? C.fineStep : C.step;
+    if (key === 'w' || key === 'W' || key === 'ArrowUp') {
+      event.preventDefault();
+      this.cycle(-1);
+    } else if (key === 's' || key === 'S' || key === 'ArrowDown') {
+      event.preventDefault();
+      this.cycle(1);
+    } else if (key === 'a' || key === 'A' || key === 'ArrowLeft') {
+      event.preventDefault();
+      this.adjust(-step);
+    } else if (key === 'd' || key === 'D' || key === 'ArrowRight') {
+      event.preventDefault();
+      this.adjust(step);
+    } else if (key === ' ' || key === 'Enter') {
+      event.preventDefault();
+      this.confirm();
+    } else if (key === 'r' || key === 'R') {
+      event.preventDefault();
+      this.game.restartLevel();
+    }
+  };
+
+  Player.prototype.update = function (dt) {
+    if (this.flashTimer > 0) {
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+      if (this.flashTimer === 0) this.flashMessage = '';
+    }
+  };
+
+  /** Push current selection/calibration telemetry into the control bar. */
+  Player.prototype.syncHUD = function () {
+    var hud = this.game.playerHUD;
+    if (!hud) return;
+    var tower = this.selected();
+    var labels = {};
+    labels[PS.IDLE] = 'Idle';
+    labels[PS.SELECTING] = 'Selecting';
+    labels[PS.ADJUSTING] = 'Adjusting';
+    labels[PS.CALIBRATED] = 'Calibrated';
+    labels[PS.COMPLETE] = 'Stage Complete';
+
+    hud.status.textContent = labels[this.state] || this.state;
+    hud.status.dataset.state = this.state.toLowerCase();
+    hud.name.textContent = tower ? tower.name : 'Select a tower';
+    hud.angle.textContent = tower ? Math.round(tower.angle) + '°' : '--°';
+
+    var active = tower || this.towers()[0];
+    hud.wind.textContent = tower ? Math.round(this.windSpeed(tower)) + ' kt' : '--';
+    hud.target.textContent = active ? Math.round(active.target) + ' kt' : '--';
+    hud.gauge.dataset.level = tower ? this.gaugeState(tower) : 'neutral';
+    hud.gauge.textContent = tower
+      ? (this.gaugeState(tower) === 'green' ? '✓ Aligned' : 'Adjust rotor')
+      : 'No selection';
+    hud.confirm.disabled = !tower || tower.calibrated;
+    hud.down.disabled = !tower || tower.calibrated;
+    hud.up.disabled = !tower || tower.calibrated;
+  };
+
+  JA.Player = Player;
+})(window);

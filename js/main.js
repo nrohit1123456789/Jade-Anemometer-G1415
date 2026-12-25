@@ -18,7 +18,18 @@
     var ui = {
       hud: document.getElementById('hud-top'),
       hudStage: document.getElementById('hud-stage'),
-      banner: document.getElementById('ready-banner'),
+      playerBar: document.getElementById('player-bar'),
+      playerHUD: {
+        name: document.getElementById('player-tower-name'),
+        status: document.getElementById('player-status'),
+        angle: document.getElementById('player-angle'),
+        wind: document.getElementById('player-wind'),
+        target: document.getElementById('player-target'),
+        gauge: document.getElementById('player-gauge'),
+        confirm: document.getElementById('confirm-button'),
+        down: document.getElementById('angle-down'),
+        up: document.getElementById('angle-up')
+      },
       overlays: {
         menu: document.getElementById('menu-screen'),
         instructions: document.getElementById('instructions-screen'),
@@ -51,8 +62,12 @@
 
     var game = new JA.Game({
       canvas: canvas,
+      playerHUD: ui.playerHUD,
       onStateChange: function () {
         syncUI();
+      },
+      onPlayerStateChange: function () {
+        ui.playerHUD.status.dataset.state = game.player.state.toLowerCase();
       }
     });
 
@@ -68,7 +83,7 @@
         ui.overlays[key].classList.toggle('hidden', key !== visible);
       });
       ui.hud.classList.toggle('hidden', game.state === JA.STATE.MENU || game.state === JA.STATE.EXITED);
-      ui.banner.classList.toggle('hidden', game.state !== JA.STATE.PLAYING);
+      ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
     }
 
@@ -133,13 +148,13 @@
     /* ----------------------- button hover & ripple ----------------------- */
 
     document.addEventListener('pointerover', function (event) {
-      var btn = event.target.closest && event.target.closest('.btn, .level-card');
+      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control');
       var entering = !event.relatedTarget || !btn || !btn.contains(event.relatedTarget);
       if (btn && entering && Audio.ctx && Audio.ctx.state === 'running') Audio.play('hover');
     });
 
     document.addEventListener('pointerdown', function (event) {
-      var btn = event.target.closest && event.target.closest('.btn, .level-card');
+      var btn = event.target.closest && event.target.closest('.btn, .level-card, .btn-control');
       if (!btn) return;
       var rect = btn.getBoundingClientRect();
       var ripple = document.createElement('span');
@@ -211,6 +226,18 @@
     ui.reenter.addEventListener('click', function () {
       Audio.play('confirm');
       game.returnToMenu();
+    });
+
+    ui.playerHUD.down.addEventListener('click', function () {
+      game.player.adjust(-JA.CALIBRATION.step);
+    });
+
+    ui.playerHUD.up.addEventListener('click', function () {
+      game.player.adjust(JA.CALIBRATION.step);
+    });
+
+    ui.playerHUD.confirm.addEventListener('click', function () {
+      game.player.confirm();
     });
 
     ui.pauseButton.addEventListener('click', function () {
