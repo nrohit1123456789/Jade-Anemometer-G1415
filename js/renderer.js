@@ -1415,14 +1415,15 @@
   };
 
   /**
-   * Stage 2 multi-node equalization plaque. Drawn above the shadow veil so the
-   * shared target stays legible, but individual readings and spread are hidden
-   * while any node is obscured by the rotating searchlight.
+   * Multi-node equalization plaque (Stages 2 and 3). Drawn above the shadow
+   * veil so the shared target stays legible, but individual readings and
+   * spread are hidden while any node is obscured by the rotating searchlight.
    */
-  Renderer.drawLevel2Balance = function (ctx, env) {
-    var cfg = env.level2;
+  Renderer.drawEqualizePlaque = function (ctx, env) {
+    var cfg = env.equalize;
     var towers = env.towers;
-    if (!cfg || !towers || towers.length !== 3) return;
+    if (!cfg || !towers || towers.length < 2) return;
+    var n = towers.length;
     var statuses = towers.map(function (t) { return JA.Puzzle.readingOf(t); });
     var lit = towers.map(function (t, i) { return t.lit !== false; });
     var allLit = lit.every(Boolean);
@@ -1433,7 +1434,7 @@
     var accent = balanced || equalized ? P.jadeBright
       : (allLit && spread <= JA.CALIBRATION.yellowTolerance) ? P.gold : '#e87e71';
 
-    var boxW = 476;
+    var boxW = 200 + n * 150;
     var boxH = 58;
     var midX = W / 2;
     var boxX = midX - boxW / 2;
@@ -1446,14 +1447,14 @@
     ctx.fillStyle = P.gold;
     ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(
-      balanced ? 'LESSON COMPLETE · THREE NODES IN HARMONY'
-        : 'STAGE 2 · EQUALIZE 3 NODES · SHARED TARGET ' + Math.round(cfg.target) + ' kt',
+      balanced ? 'LESSON COMPLETE · ' + n + ' NODES IN HARMONY'
+        : 'EQUALIZE ' + n + ' NODES · SHARED TARGET ' + Math.round(cfg.target) + ' kt',
       midX, boxY + 16
     );
 
     var chipY = boxY + 24;
-    for (var i = 0; i < 3; i++) {
-      var cx = boxX + 82 + i * 156;
+    for (var i = 0; i < n; i++) {
+      var cx = boxX + 90 + i * 150;
       var chipColor = !lit[i] ? '#3d4b48'
         : towers[i].calibrated ? P.jadeBright
           : statuses[i].level === 'green' ? P.jadeBright
@@ -1469,7 +1470,7 @@
     ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(
       allLit
-        ? 'Δ ' + spread.toFixed(1) + ' kt (max 3.0) · ' + statuses.filter(function (s) { return s.level === 'green'; }).length + ' / 3 aligned'
+        ? 'Δ ' + spread.toFixed(1) + ' kt (max 3.0) · ' + statuses.filter(function (s) { return s.level === 'green'; }).length + ' / ' + n + ' aligned'
         : '☾ Spread hidden while a node is in shadow · brace cracking stones',
       midX, boxY + 53
     );
@@ -1495,7 +1496,7 @@
     Renderer.drawMotes(ctx, env.motes, time);
     if (env.spotlight) Renderer.drawSpotlight(ctx, env);
     if (env.counterweights) Renderer.drawCounterweightWarnings(ctx, env);
-    if (env.level2) Renderer.drawLevel2Balance(ctx, env);
+    if (env.equalize) Renderer.drawEqualizePlaque(ctx, env);
   };
 
   JA.Renderer = Renderer;

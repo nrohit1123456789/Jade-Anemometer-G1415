@@ -326,8 +326,9 @@
       player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null,
       level1: (this.selectedLevel === 1 && this.towers.length === 2 && this.towers[0].equalize)
         ? JA.LEVEL1 : null,
-      level2: (this.selectedLevel === 2 && this.towers.length === 3 && this.towers[0].equalize)
-        ? JA.LEVEL2 : null,
+      equalize: (this.selectedLevel === 2 || this.selectedLevel === 3) &&
+        this.towers.length >= 2 && this.towers[0].equalize
+        ? (this.selectedLevel === 2 ? JA.LEVEL2 : JA.LEVEL3) : null,
       spotlight: this.spotlightActive ? {
         angle: this.spotlightAngle,
         level: this.selectedLevel,

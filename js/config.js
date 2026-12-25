@@ -76,7 +76,7 @@
   JA.LEVELS = Object.freeze([
     { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
     { id: 2, name: 'Terrace Equilibrium', difficulty: 'Moderate', towers: 3, description: 'Equalize three nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
-    { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind in the dark.' },
+    { id: 3, name: 'Terrace Convergence', difficulty: 'Hard', towers: 4, description: 'Equalize four nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
     { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
     { id: 5, name: 'Master Anemometer', difficulty: 'Master', towers: 6, description: 'The full imperial trial: crosswinds, shadow and stone alike.' }
   ]);
@@ -158,6 +158,15 @@
     hint: 'Match all three gauges to 52 kt while watching the beam and bracing cracking stones.'
   });
 
+  /** Stage 3: larger four-node terrace convergence puzzle. */
+  JA.LEVEL3 = Object.freeze({
+    target: 52,
+    nodeNames: ['West Pavilion', 'Jade Terrace', 'Imperial Spire', 'Lotus Watch'],
+    baseWinds: [40, 50, 45, 40],
+    startAngles: [35, 70, 25, 80],
+    hint: 'Match all four gauges to 52 kt while watching the beam and bracing cracking stones.'
+  });
+
   /** Individual jade-tablet anemometer assemblies mounted on each tower. */
   JA.ASSEMBLIES = Object.freeze([
     { seal: 'I',   radius: 40, mast: 198, accent: '#7cf0c3', inlay: '#34b389', phase: 0.0 },
@@ -220,6 +229,30 @@
           windConfig: JA.Wind.makeConfig(slot, i, 2),
           assembly: JA.ASSEMBLIES[i],
           target: JA.LEVEL2.target,
+          equalize: true,
+          angle: angle,
+          speed: 0.45 + i * 0.05,
+          spin: (angle * Math.PI) / 180,
+          spinRate: 0,
+          tilt: 0,
+          calibrated: false
+        };
+      });
+    }
+    if (levelId === 3) {
+      var l3Slots = JA.TOWER_SLOTS[4];
+      return l3Slots.map(function (slot, i) {
+        var angle = JA.LEVEL3.startAngles[i];
+        return {
+          id: i + 1,
+          name: JA.LEVEL3.nodeNames[i],
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          baseWind: JA.LEVEL3.baseWinds[i],
+          windConfig: JA.Wind.makeConfig(slot, i, 3),
+          assembly: JA.ASSEMBLIES[i],
+          target: JA.LEVEL3.target,
           equalize: true,
           angle: angle,
           speed: 0.45 + i * 0.05,
