@@ -12,6 +12,7 @@
     this.canvasManager = new JA.CanvasManager(options.canvas);
     this.onStateChange = options.onStateChange || function () {};
     this.state = JA.STATE.MENU;
+    this.selectedLevel = 1;
     this.time = 0;
     this.rotorAngle = 0;
     this.lastFrame = 0;
@@ -92,8 +93,23 @@
     this.onStateChange(next);
   };
 
+  Game.prototype.setLevel = function (id) {
+    var level = JA.LEVELS.filter(function (l) { return l.id === id; })[0];
+    if (!level) return false;
+    this.selectedLevel = level.id;
+    return true;
+  };
+
   Game.prototype.start = function () {
     this.setState(JA.STATE.PLAYING);
+  };
+
+  Game.prototype.exit = function () {
+    this.setState(JA.STATE.EXITED);
+  };
+
+  Game.prototype.returnToMenu = function () {
+    this.setState(JA.STATE.MENU);
   };
 
   Game.prototype.pause = function () {
@@ -110,7 +126,7 @@
   };
 
   Game.prototype.handleVisibility = function () {
-    if (document.hidden) this.pause();
+    if (document.hidden && this.state === JA.STATE.PLAYING) this.pause();
   };
 
   Game.prototype.startLoop = function () {
@@ -129,7 +145,7 @@
   };
 
   Game.prototype.update = function (dt) {
-    if (this.state === JA.STATE.PAUSED) return;
+    if (this.state === JA.STATE.PAUSED || this.state === JA.STATE.EXITED) return;
     this.time += dt;
     this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);

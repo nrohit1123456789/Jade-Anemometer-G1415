@@ -18,8 +18,18 @@
   JA.STATE = Object.freeze({
     MENU: 'MENU',
     PLAYING: 'PLAYING',
-    PAUSED: 'PAUSED'
+    PAUSED: 'PAUSED',
+    EXITED: 'EXITED'
   });
+
+  /** Stages available in the level selection menu. */
+  JA.LEVELS = Object.freeze([
+    { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'A calm terrace to learn the jade rotors and wind gauges.' },
+    { id: 2, name: 'Rotating Spotlight', difficulty: 'Moderate', towers: 3, description: 'Only towers caught in the turning beam can be calibrated.' },
+    { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind.' },
+    { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
+    { id: 5, name: 'Master Anemometer', difficulty: 'Master', towers: 6, description: 'The full imperial trial: crosswinds, shadow and stone alike.' }
+  ]);
 
   /** Jade, stone and imperial gold palette (consistent 2D vector style). */
   JA.PALETTE = Object.freeze({

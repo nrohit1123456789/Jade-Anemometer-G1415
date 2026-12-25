@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#071a17" />
+  <meta name="theme-color" content="#061513" />
   <meta name="description" content="Jade Anemometer - an imperial terrace wind-calibration game built with HTML5 Canvas." />
   <title>Jade Anemometer</title>
   <link rel="stylesheet" href="css/style.css" />
@@ -34,17 +34,119 @@
       </div>
     </header>
 
-    <!-- Initial game screen -->
+    <!-- Professional main menu -->
     <main id="menu-screen" class="overlay" aria-labelledby="game-title">
       <section class="menu-card">
-        <p class="eyebrow">Imperial Terrace · Calibration Trial</p>
+        <p class="eyebrow">G1415 · Imperial Terrace Garden</p>
         <h1 id="game-title">Jade Anemometer</h1>
         <p class="subtitle">Read the wind, turn the jade rotors, and bring the garden back into balance.</p>
         <div class="menu-divider" aria-hidden="true"></div>
-        <button id="start-button" class="btn-primary" type="button">Begin Calibration</button>
-        <p class="hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> to start · <kbd>P</kbd> to pause</p>
+
+        <nav class="menu-buttons" aria-label="Main menu">
+          <button id="play-button" class="btn btn-primary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">▶</span>
+            <span class="btn-label">Play</span>
+          </button>
+          <button id="instructions-button" class="btn btn-secondary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">✧</span>
+            <span class="btn-label">Instructions</span>
+          </button>
+          <button id="levels-button" class="btn btn-secondary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">▤</span>
+            <span class="btn-label">Level Selection</span>
+            <span id="menu-level-badge" class="btn-badge">Stage 1</span>
+          </button>
+          <button id="sound-button" class="btn btn-secondary" type="button" aria-pressed="true">
+            <span id="sound-icon" class="btn-icon-glyph" aria-hidden="true">♪</span>
+            <span id="sound-label" class="btn-label">Sound: On</span>
+          </button>
+          <button id="exit-button" class="btn btn-ghost" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">✕</span>
+            <span class="btn-label">Exit</span>
+          </button>
+        </nav>
+
+        <p class="hint">Press <kbd>Enter</kbd> to play · <kbd>P</kbd> to pause</p>
       </section>
     </main>
+
+    <!-- Instructions modal -->
+    <section id="instructions-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+      <div class="menu-card menu-card--wide">
+        <p class="eyebrow">Field Guide</p>
+        <h2 id="instructions-title">Instructions</h2>
+        <div class="guide-body">
+          <div class="guide-block">
+            <h3>Objective</h3>
+            <p>Calibrate each tower's jade-tablet anemometer rotor so its wind-speed gauge matches the target reading. Hold every tower in the green band before time runs out.</p>
+          </div>
+          <div class="guide-columns">
+            <div class="guide-block">
+              <h3>Controls</h3>
+              <ul class="guide-list">
+                <li><kbd>Click</kbd> a tower to select it</li>
+                <li><kbd>Drag</kbd> vertically to turn the rotor</li>
+                <li><kbd>←</kbd> / <kbd>→</kbd> adjust angle in 5° steps</li>
+                <li><kbd>W</kbd> / <kbd>S</kbd> cycle between towers</li>
+                <li><kbd>Space</kbd> confirm calibration</li>
+                <li><kbd>P</kbd> / <kbd>Esc</kbd> pause · <kbd>M</kbd> mute</li>
+              </ul>
+            </div>
+            <div class="guide-block">
+              <h3>Gauge States</h3>
+              <ul class="guide-list">
+                <li><span class="gauge-dot gauge-green"></span> <strong>Green:</strong> within ±1.5 of target</li>
+                <li><span class="gauge-dot gauge-yellow"></span> <strong>Yellow:</strong> within ±12 of target</li>
+                <li><span class="gauge-dot gauge-red"></span> <strong>Red:</strong> more than 12 away</li>
+              </ul>
+              <p class="guide-note">Wind speed rises as the rotor tilts from 0° to 90°. Watch for rotating spotlights and cracking stone counterweights in later stages.</p>
+            </div>
+          </div>
+        </div>
+        <div class="menu-actions">
+          <button id="instructions-close" class="btn btn-primary" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level selection modal -->
+    <section id="levels-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="menu-card menu-card--wide">
+        <p class="eyebrow">Choose Your Trial</p>
+        <h2 id="levels-title">Level Selection</h2>
+        <p class="subtitle">Select a stage to set your starting point for Play.</p>
+        <div id="level-grid" class="level-grid" role="group" aria-label="Available levels"></div>
+        <div class="menu-actions">
+          <button id="levels-play" class="btn btn-primary" type="button">Play Selected Stage</button>
+          <button id="levels-close" class="btn btn-secondary" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit confirmation modal -->
+    <section id="exit-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="menu-card menu-card--compact">
+        <p class="eyebrow">Take Your Leave</p>
+        <h2 id="exit-title">Leave the Garden?</h2>
+        <p class="subtitle">Your current session will end and the terrace will fall quiet.</p>
+        <div class="menu-actions">
+          <button id="exit-confirm" class="btn btn-ghost" type="button">Exit Game</button>
+          <button id="exit-cancel" class="btn btn-primary" type="button">Stay in Garden</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Farewell / exited screen -->
+    <section id="farewell-screen" class="overlay hidden" aria-labelledby="farewell-title">
+      <div class="menu-card menu-card--compact">
+        <p class="eyebrow">Session Ended</p>
+        <h2 id="farewell-title">Until the Wind Returns</h2>
+        <p class="subtitle">The jade rotors rest. You may safely close this tab, or re-enter the terrace.</p>
+        <div class="menu-actions">
+          <button id="reenter-button" class="btn btn-primary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Pause overlay -->
     <section id="pause-screen" class="overlay hidden" aria-labelledby="pause-title">
@@ -52,13 +154,13 @@
         <p class="eyebrow">Terrace at Rest</p>
         <h2 id="pause-title">Paused</h2>
         <div class="menu-actions">
-          <button id="resume-button" class="btn-primary" type="button">Resume</button>
-          <button id="menu-button" class="btn-secondary" type="button">Main Menu</button>
+          <button id="resume-button" class="btn btn-primary" type="button">Resume</button>
+          <button id="menu-button" class="btn btn-secondary" type="button">Main Menu</button>
         </div>
       </div>
     </section>
 
-    <!-- Phase 1 status banner shown during the playable shell -->
+    <!-- Phase 2 status banner shown during the playable shell -->
     <div id="ready-banner" class="ready-banner hidden" role="status">
       <span class="ready-dot" aria-hidden="true"></span>
       <span>Garden ready — calibration challenges arrive in the next phase.</span>
@@ -66,6 +168,7 @@
   </div>
 
   <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/canvas.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
