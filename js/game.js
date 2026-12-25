@@ -254,7 +254,7 @@
     var delta = bearing - this.spotlightAngle;
     while (delta > Math.PI) delta -= Math.PI * 2;
     while (delta < -Math.PI) delta += Math.PI * 2;
-    return Math.abs(delta) <= S.halfAngle;
+    return Math.abs(delta) <= JA.SPOTLIGHT_HALF_ANGLE(this.selectedLevel);
   };
 
   Game.prototype.update = function (dt) {
@@ -318,6 +318,7 @@
     cm.beginFrame();
     JA.Renderer.drawScene(cm.ctx, {
       time: this.time,
+      level: this.selectedLevel,
       parallax: this.parallax,
       windStreaks: this.windStreaks,
       clouds: this.clouds,

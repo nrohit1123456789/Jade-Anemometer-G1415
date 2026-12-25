@@ -33,13 +33,13 @@
     this.items = [];
     this.activeIndex = -1;
     this.lastTarget = -1;
-    this.timer = JA.COUNTERWEIGHT.initialDelay;
+    this.timer = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel).initialDelay;
     this.hitCount = 0;
     this.braceCount = 0;
   }
 
   CounterweightSystem.prototype.reset = function () {
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel);
     var level = this.game.selectedLevel;
     this.active = level >= H.minLevel;
     this.items = [];
@@ -70,7 +70,7 @@
 
   /** Geometric AABB (falling block) vs circle (rotor assembly) collision test. */
   CounterweightSystem.prototype.checkCollision = function (item) {
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel);
     var tower = this.game.towers[item.towerIndex];
     if (!tower) return false;
     var c = rotorCenter(this.game, tower);
@@ -86,7 +86,7 @@
   };
 
   CounterweightSystem.prototype.resolveImpact = function (item) {
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel);
     var tower = this.game.towers[item.towerIndex];
     if (!tower) return;
     var braced = this.game.player.selectedIndex === item.towerIndex || tower.calibrated;
@@ -146,7 +146,7 @@
 
   CounterweightSystem.prototype.update = function (dt) {
     if (!this.active || this.game.state !== JA.STATE.PLAYING) return;
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel);
 
     if (this.activeIndex >= 0) {
       var item = this.items[this.activeIndex];
@@ -225,15 +225,16 @@
     var tower = item ? this.game.towers[item.towerIndex] : null;
     var banner = null;
     if (item && tower) {
+      var H = JA.COUNTERWEIGHT_FOR(this.game.selectedLevel);
       var progress = item.state === 'warning'
-        ? clamp(item.timer / JA.COUNTERWEIGHT.warningTime, 0, 1) : 1;
+        ? clamp(item.timer / H.warningTime, 0, 1) : 1;
       banner = {
         state: item.state,
         deflected: item.deflected,
         towerIndex: item.towerIndex,
         name: tower.name,
         progress: progress,
-        remaining: Math.max(0, JA.COUNTERWEIGHT.warningTime - item.timer),
+        remaining: Math.max(0, H.warningTime - item.timer),
         braced: this.game.player.selectedIndex === item.towerIndex,
         message: item.state === 'warning'
           ? (this.game.player.selectedIndex === item.towerIndex

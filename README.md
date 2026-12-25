@@ -68,7 +68,9 @@ From Stage 2 onward, a hanging searchlight sweeps across the terrace (faster in 
 
 Hazard tier 2 introduces hanging stone counterweights above uncalibrated towers (every tower in stages 2 and up). Only one stone cracks at a time: hairline fractures spread, the block trembles, a countdown ring and warning badge pierce the spotlight shadow, and a HUD banner shows the threatened node with a progress bar. Selecting that node **braces** it and automatically deflects the falling stone with a jade flash. An unbraced hit is detected by falling-block AABB vs. rotor-circle collision and jolts the rotor 12° (capped/bounced at 0°/90°), forcing realignment; already-calibrated towers are immune.
 
-Fairness rules: a 2.8 s telegraph plus ~0.5 s fall, one active drop at a time, a recovery cooldown, lane clearance from neighbouring towers, no hazard in Stage 1, and pause freezes warning and fall timers.
+Fairness rules: a 2.8 s telegraph plus ~0.5 s fall (2.4 s on Stage 4 and later), one active drop at a time, a recovery cooldown (2.8 s, 2.4 s on Stage 4+), lane clearance from neighbouring towers, no hazard in Stage 1, and pause freezes warning and fall timers.
+
+From Stage 4 onward the searchlight beam is narrower (half-angle 0.34 instead of 0.44), so more towers fall outside the beam and are obscured.
 
 ### Stage 2 — Terrace Equilibrium (Advanced Multi-Node Puzzle)
 

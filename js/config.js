@@ -336,6 +336,27 @@
     initialDelay: 4.0
   });
 
+  /**
+   * Counterweight tuning for a stage. Advanced stages (4+) tighten the
+   * warning window and recovery cooldown.
+   */
+  JA.COUNTERWEIGHT_FOR = function (level) {
+    if (level !== undefined && level >= 4) {
+      return Object.assign({}, JA.COUNTERWEIGHT, {
+        warningTime: 2.4,
+        initialDelay: 3.5,
+        cooldown: 2.4
+      });
+    }
+    return JA.COUNTERWEIGHT;
+  };
+
+  /** Half-angle for the rotating searchlight; narrowed for advanced stages. */
+  JA.SPOTLIGHT_HALF_ANGLE = function (level) {
+    if (level !== undefined && level >= 4) return 0.34;
+    return JA.SPOTLIGHT.halfAngle;
+  };
+
   /** Tuning values for the ambient animation on the title / ready screen. */
   JA.SETTINGS = Object.freeze({
     maxDelta: 0.05,

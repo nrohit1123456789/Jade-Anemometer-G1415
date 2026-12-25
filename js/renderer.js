@@ -1159,11 +1159,12 @@
   Renderer.drawSpotlight = function (ctx, env) {
     var S = JA.SPOTLIGHT;
     var a = env.spotlight.angle;
+    var half = JA.SPOTLIGHT_HALF_ANGLE(env.spotlight.level);
     var ox = S.originX;
     var oy = S.originY;
     var R = S.radius;
-    var startPhi = Math.PI / 2 - (a - S.halfAngle);
-    var endPhi = Math.PI / 2 - (a + S.halfAngle);
+    var startPhi = Math.PI / 2 - (a - half);
+    var endPhi = Math.PI / 2 - (a + half);
 
     ctx.save();
     // Shadow veil covering the whole scene except the beam sector.
@@ -1229,7 +1230,7 @@
    * veil so stones in dark lanes are properly obscured).
    */
   Renderer.drawCounterweights = function (ctx, env) {
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(env.level);
     var items = env.counterweights.items;
     var time = env.time;
 
@@ -1355,7 +1356,7 @@
    * legible even when the threatened tower is inside a shadowed lane.
    */
   Renderer.drawCounterweightWarnings = function (ctx, env) {
-    var H = JA.COUNTERWEIGHT;
+    var H = JA.COUNTERWEIGHT_FOR(env.level);
     var items = env.counterweights.items;
     var time = env.time;
 
