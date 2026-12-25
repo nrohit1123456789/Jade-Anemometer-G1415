@@ -545,6 +545,99 @@ kbd {
 
 /* -------------------------- Ready banner --------------------------------- */
 
+/* ------------------------- Stage 1 tutorial coach ------------------------ */
+
+.tutorial-coach {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 56px);
+  left: 50%;
+  z-index: 12;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 28px));
+  padding: 10px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: rgba(8, 28, 24, 0.9);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+.tutorial-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tutorial-step {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.tutorial-title {
+  flex: 1;
+  color: var(--cream);
+  font-size: 0.88rem;
+}
+
+.tutorial-toggle {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tutorial-toggle:hover,
+.tutorial-toggle:focus-visible {
+  color: var(--jade);
+  border-color: var(--jade);
+}
+
+.tutorial-body {
+  margin: 6px 0 7px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.tutorial-dot {
+  width: 24px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(232, 204, 134, 0.2);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tutorial-dot.is-current {
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(232, 204, 134, 0.5);
+}
+
+.tutorial-dot.is-done {
+  background: var(--jade);
+}
+
+.tutorial-coach[data-step="4"] .tutorial-step {
+  color: var(--jade);
+  border-color: var(--jade);
+}
+
 /* ------------------------- Player control bar ---------------------------- */
 
 #game-canvas.is-hovering-tower {

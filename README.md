@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 8 - Rotor Controls** adds smooth continuous angle adjustment, clear increase/decrease step buttons, a fine 1° mode and live angle indicators with immediate visual feedback, building on the Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 9 - Level 1 Design** builds Stage 1 as a single-screen introductory two-node puzzle that teaches rotor adjustment and equalizing wind-speed gauges, building on the Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -51,6 +51,10 @@ Each tower carries its own individual jade-tablet anemometer assembly (roman sea
 Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
 
 A 0°–90° angle indicator track in the control bar and on the canvas selection plaque tracks the current rotor position, while a brief color-matched ring flare around the rotor confirms every adjustment.
+
+### Stage 1 — Garden Introduction (Tutorial)
+
+Stage 1 is a single-screen puzzle with two symmetric anemometer nodes (West at 15°, East at 75°) sharing one **35 kt** target. A color-coded balance bridge between the rotors shows both live readings and their difference, turning jade when the gauges are equalized. A four-step tutorial coach guides players through selecting a node, turning the rotor, matching both gauges to the shared reading, and confirming both nodes; it can be hidden or restored at any time.
 
 | Input | Action |
 | :--- | :--- |

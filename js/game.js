@@ -13,6 +13,7 @@
     this.onStateChange = options.onStateChange || function () {};
     this.onPlayerStateChange = options.onPlayerStateChange || function () {};
     this.onTowersChange = options.onTowersChange || function () {};
+    this.onHUDChange = options.onHUDChange || function () {};
     this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
@@ -219,7 +220,9 @@
       clouds: this.clouds,
       motes: this.motes,
       towers: this.towers,
-      player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null
+      player: this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED ? this.player : null,
+      level1: (this.selectedLevel === 1 && this.towers.length === 2 && this.towers[0].equalize)
+        ? JA.LEVEL1 : null
     });
     cm.endFrame();
   };

@@ -31,6 +31,7 @@
     this.hold = null;
     this.wheelTarget = null;
     this.adjustFlash = 0;
+    this.adjustedThisLevel = false;
 
     this.onPointerDown = this.onPointerDown.bind(this);
     this.onPointerMove = this.onPointerMove.bind(this);
@@ -136,6 +137,7 @@
     tower.angle = next;
     if (!keepWheel) this.wheelTarget = null;
     this.adjustFlash = CT.feedbackDuration;
+    this.adjustedThisLevel = true;
     this.setState(PS.ADJUSTING);
     var now = performance.now();
     if (!silent && now - this.lastAdjustSound > 90) {
@@ -196,6 +198,7 @@
     this.flashTimer = 0;
     this.fineMode = false;
     this.adjustFlash = 0;
+    this.adjustedThisLevel = false;
     this.stopHold();
     this.setState(PS.IDLE);
     this.syncHUD();
@@ -416,6 +419,8 @@
         if (dot) dot.dataset.level = t.calibrated ? 'calibrated' : st.level;
       }
     }
+
+    if (this.game.onHUDChange) this.game.onHUDChange();
   };
 
   JA.Player = Player;

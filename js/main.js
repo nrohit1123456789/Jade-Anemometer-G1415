@@ -59,10 +59,40 @@
       reenter: document.getElementById('reenter-button'),
       pauseButton: document.getElementById('pause-button'),
       resume: document.getElementById('resume-button'),
-      menuButton: document.getElementById('menu-button')
+      menuButton: document.getElementById('menu-button'),
+      tutorial: document.getElementById('tutorial-coach'),
+      tutorialStep: document.getElementById('tutorial-step'),
+      tutorialTitle: document.getElementById('tutorial-title'),
+      tutorialBody: document.getElementById('tutorial-body'),
+      tutorialDots: document.getElementById('tutorial-dots'),
+      tutorialToggle: document.getElementById('tutorial-toggle')
     };
 
     var activeModal = null;
+    var tutorialDismissed = false;
+
+    var TUTORIAL_STEPS = [
+      {
+        title: 'Select an anemometer node',
+        body: 'Click either jade tower or press 1 / 2 to choose the West or East node.'
+      },
+      {
+        title: 'Turn the rotor angle',
+        body: 'Use the − / + buttons, A / D or ← / → to rotate 0°–90°. Hold a key or button for smooth motion; turning right raises the reading.'
+      },
+      {
+        title: 'Equalize both wind gauges',
+        body: 'Both nodes share one ' + JA.LEVEL1.target + ' kt target. Bring each gauge into the green band so West and East read the same wind speed.'
+      },
+      {
+        title: 'Confirm both nodes',
+        body: 'Both gauges are aligned! Press Space or Confirm on each green node to complete the lesson.'
+      },
+      {
+        title: 'Lesson complete — gauges in harmony',
+        body: 'Both anemometers read the shared ' + JA.LEVEL1.target + ' kt wind. Try Stage 2 for a new challenge, or restart with R.'
+      }
+    ];
 
     var game = new JA.Game({
       canvas: canvas,
@@ -75,7 +105,13 @@
         ui.playerHUD.status.dataset.state = game.player.state.toLowerCase();
       },
       onTowersChange: function (towers) {
+        tutorialDismissed = false;
+        ui.tutorialToggle.textContent = 'Hide';
+        ui.tutorialToggle.setAttribute('aria-label', 'Hide tutorial guide');
         renderRoster(towers);
+      },
+      onHUDChange: function () {
+        updateTutorial();
       }
     });
 
@@ -104,6 +140,41 @@
       game.player.syncHUD();
     }
 
+    /* ---------------------- stage 1 tutorial coach ----------------------- */
+
+    function tutorialStepIndex() {
+      var towers = game.towers;
+      var player = game.player;
+      if (towers.length !== 2 || !towers[0].equalize) return -1;
+      if (towers[0].calibrated && towers[1].calibrated) return 4;
+      if (player.selectedIndex < 0) return 0;
+      if (!player.adjustedThisLevel) return 1;
+      var bothGreen = towers.every(function (t) {
+        return JA.Wind.status(t).level === 'green';
+      });
+      return bothGreen ? 3 : 2;
+    }
+
+    function updateTutorial() {
+      var active = game.selectedLevel === 1 &&
+        (game.state === JA.STATE.PLAYING || game.state === JA.STATE.PAUSED) &&
+        !tutorialDismissed;
+      ui.tutorial.classList.toggle('hidden', !active);
+      if (!active) return;
+      var step = tutorialStepIndex();
+      if (step < 0) return;
+      var data = TUTORIAL_STEPS[step];
+      ui.tutorial.dataset.step = String(Math.min(step + 1, 4));
+      ui.tutorialStep.textContent = step === 4 ? 'COMPLETE' : 'STEP ' + (step + 1) + ' / 4';
+      ui.tutorialTitle.textContent = data.title;
+      ui.tutorialBody.textContent = data.body;
+      var dots = ui.tutorialDots.children;
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('is-done', i < step || step === 4);
+        dots[i].classList.toggle('is-current', i === step && step < 4);
+      }
+    }
+
     /* ------------------------- overlay orchestration --------------------- */
 
     function syncUI() {
@@ -119,6 +190,7 @@
       ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
       if (game.state !== JA.STATE.PLAYING) stopButtonHold();
+      updateTutorial();
     }
 
     function openModal(name) {
@@ -306,6 +378,13 @@
 
     ui.playerHUD.fine.addEventListener('click', function () {
       game.player.setFineMode(!game.player.fineMode);
+    });
+
+    ui.tutorialToggle.addEventListener('click', function () {
+      tutorialDismissed = !tutorialDismissed;
+      ui.tutorialToggle.textContent = tutorialDismissed ? 'Show guide' : 'Hide';
+      ui.tutorialToggle.setAttribute('aria-label', tutorialDismissed ? 'Show tutorial guide' : 'Hide tutorial guide');
+      updateTutorial();
     });
 
     ui.playerHUD.confirm.addEventListener('click', function () {

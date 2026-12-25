@@ -73,7 +73,7 @@
 
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
-    { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'A calm terrace to learn the jade rotors and wind gauges.' },
+    { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
     { id: 2, name: 'Rotating Spotlight', difficulty: 'Moderate', towers: 3, description: 'Only towers caught in the turning beam can be calibrated.' },
     { id: 3, name: 'Cracking Counterweights', difficulty: 'Challenging', towers: 4, description: 'Brace weakening stone weights while balancing the wind.' },
     { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
@@ -138,6 +138,15 @@
 
   var TOWER_NAMES = ['West Pavilion', 'Jade Terrace', 'Imperial Spire', 'Lotus Watch', 'Cloud Gate', 'East Pavilion'];
 
+  /** Stage 1: single-screen two-node introductory equalization puzzle. */
+  JA.LEVEL1 = Object.freeze({
+    target: 35,
+    nodeNames: ['West Anemometer', 'East Anemometer'],
+    startAngles: [15, 75],
+    solutionAngles: [40, 25],
+    hint: 'Turn each rotor until both gauges match the shared 35 kt reading.'
+  });
+
   /** Individual jade-tablet anemometer assemblies mounted on each tower. */
   JA.ASSEMBLIES = Object.freeze([
     { seal: 'I',   radius: 40, mast: 198, accent: '#7cf0c3', inlay: '#34b389', phase: 0.0 },
@@ -162,6 +171,30 @@
 
   /** Build the interactive tower set for a given stage (1-5). */
   JA.createLevelTowers = function (levelId) {
+    if (levelId === 1) {
+      var slots = JA.TOWER_SLOTS[2];
+      return slots.map(function (slot, i) {
+        var tower = {
+          id: i + 1,
+          name: JA.LEVEL1.nodeNames[i],
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          baseWind: 30 + ((i * 13 + 7) % 45),
+          windConfig: JA.Wind.makeConfig(slot, i, 1),
+          assembly: JA.ASSEMBLIES[i],
+          target: JA.LEVEL1.target,
+          equalize: true,
+          angle: JA.LEVEL1.startAngles[i],
+          speed: 0.45 + i * 0.05,
+          spin: (JA.LEVEL1.startAngles[i] * Math.PI) / 180,
+          spinRate: 0,
+          tilt: 0,
+          calibrated: false
+        };
+        return tower;
+      });
+    }
     var count = Math.min(6, Math.max(2, levelId + 1));
     var slots = JA.TOWER_SLOTS[count];
     var towers = [];

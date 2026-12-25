@@ -1001,6 +1001,91 @@
     ctx.restore();
   };
 
+  /**
+   * Stage 1 tutorial bridge linking the two anemometer nodes.
+   * Shows both live readings, their difference and the shared target so the
+   * player can see the gauges converging as they turn the rotors.
+   */
+  Renderer.drawLevel1Balance = function (ctx, env) {
+    var cfg = env.level1;
+    var towers = env.towers;
+    if (!cfg || !towers || towers.length !== 2) return;
+    var a = towers[0];
+    var b = towers[1];
+    var sa = JA.Wind.status(a);
+    var sb = JA.Wind.status(b);
+    var diff = Math.abs(sa.speed - sb.speed);
+    var balanced = a.calibrated && b.calibrated;
+    var aligned = sa.level === 'green' && sb.level === 'green';
+    var accent = balanced || aligned ? P.jadeBright
+      : (sa.level === 'yellow' && sb.level === 'yellow') || diff <= JA.CALIBRATION.yellowTolerance
+        ? P.gold : '#e87e71';
+
+    var leftX = a.x + 58 * a.scale;
+    var rightX = b.x - 58 * b.scale;
+    var endY = a.y - (a.assembly.mast + a.assembly.radius + 30) * a.scale;
+    var midX = (leftX + rightX) / 2;
+    var apexY = 232;
+
+    ctx.save();
+    if (balanced || aligned) glow(ctx, midX, apexY, 120, 'rgba(124, 240, 195, 0.24)');
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = aligned || balanced ? 3 : 2;
+    ctx.setLineDash(aligned || balanced ? [] : [8, 6]);
+    ctx.lineDashOffset = -env.time * 18;
+    ctx.beginPath();
+    ctx.moveTo(leftX, endY);
+    ctx.quadraticCurveTo(midX, apexY - 55, rightX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Endpoint reading pips tied to each rotor.
+    [[leftX, endY, sa], [rightX, endY, sb]].forEach(function (item) {
+      var x = item[0], y = item[1], st = item[2];
+      var pipColor = st.level === 'green' ? P.jadeBright : st.level === 'yellow' ? P.gold : '#e87e71';
+      ctx.fillStyle = '#07201b';
+      ctx.strokeStyle = pipColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pipColor;
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(st.speed) + '', x, y + 4);
+    });
+
+    // Central shared-target plaque.
+    var boxW = 306;
+    var boxH = 62;
+    var boxX = midX - boxW / 2;
+    var boxY = apexY - 26;
+    roundedRect(ctx, boxX, boxY, boxW, boxH, 14, 'rgba(7, 26, 23, 0.94)', accent, 1.8);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.gold;
+    ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(balanced ? 'LESSON COMPLETE · HARMONY RESTORED' : 'EQUALIZE BOTH GAUGES · SHARED TARGET ' + Math.round(cfg.target) + ' kt', midX, boxY + 19);
+    ctx.fillStyle = accent;
+    ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(
+      JA.Wind.format(sa.speed) + '  ⟷  ' + JA.Wind.format(sb.speed) + '   ·   Δ ' + diff.toFixed(1) + ' kt',
+      midX, boxY + 39
+    );
+    ctx.fillStyle = P.cream;
+    ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(
+      balanced ? '✓ Both anemometers calibrated'
+        : aligned ? '✓ Gauges aligned — press Confirm on each node'
+          : cfg.hint,
+      midX, boxY + 54
+    );
+    ctx.textAlign = 'start';
+    ctx.restore();
+  };
+
   /* --------------------------- foreground -------------------------------- */
 
   Renderer.drawForeground = function (ctx, w, h, time) {
@@ -1061,6 +1146,7 @@
     Renderer.drawTerraces(ctx, W, H);
     Renderer.drawJadeDecorations(ctx, W, H, time);
     Renderer.drawTowers(ctx, env.towers, time);
+    if (env.level1) Renderer.drawLevel1Balance(ctx, env);
     if (env.player) Renderer.drawPlayerIndicators(ctx, env.player, time);
     Renderer.drawForeground(ctx, W, H, time);
     Renderer.drawMotes(ctx, env.motes, time);
