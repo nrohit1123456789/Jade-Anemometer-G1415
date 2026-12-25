@@ -21,33 +21,60 @@
     PAUSED: 'PAUSED'
   });
 
-  /** Jade, stone and imperial gold palette. */
+  /** Jade, stone and imperial gold palette (consistent 2D vector style). */
   JA.PALETTE = Object.freeze({
-    skyTop: '#071a17',
-    skyMid: '#103b33',
-    skyBottom: '#1e5b4b',
+    skyTop: '#061513',
+    skyUpper: '#0b2622',
+    skyMid: '#123c34',
+    skyBottom: '#226451',
+    moon: '#e9f7df',
+    moonGlow: 'rgba(150, 238, 198, 0.30)',
     mist: 'rgba(155, 224, 196, 0.14)',
-    mountainFar: '#0d2b26',
+    cloud: 'rgba(120, 196, 168, 0.10)',
+    mountainFar: '#0d2c27',
     mountainMid: '#123a32',
     mountainNear: '#0a241f',
-    terrace: '#183b32',
-    terraceEdge: '#275a4b',
-    jadeBright: '#6ce6b8',
-    jadeMid: '#2fa77f',
-    jadeDark: '#145240',
+    mountainRim: 'rgba(128, 218, 182, 0.28)',
+    wall: '#16362e',
+    wallCap: '#214a3e',
+    terraceTop: '#31564b',
+    terraceFront: '#214036',
+    terraceDark: '#132a24',
+    terraceEdge: '#3f6d5d',
+    stoneLight: '#5c7d70',
+    stone: '#3b5a4f',
+    stoneDark: '#233b33',
+    stoneDeep: '#152721',
+    jadeBright: '#7cf0c3',
+    jadeMid: '#34b389',
+    jadeDark: '#155c47',
+    jadeGlow: 'rgba(108, 230, 184, 0.28)',
     gold: '#e8cc86',
     goldDim: 'rgba(232, 204, 134, 0.45)',
+    goldDeep: '#9c7e45',
+    lantern: '#ffd894',
+    lanternGlow: 'rgba(255, 198, 116, 0.26)',
     cream: '#f5f1e4',
-    stone: '#38524a',
-    stoneDark: '#233731',
-    wind: 'rgba(188, 240, 216, 0.5)'
+    waterDeep: '#0c3a34',
+    waterLight: '#1d6b5c',
+    wind: 'rgba(188, 240, 216, 0.5)',
+    shadow: 'rgba(3, 14, 12, 0.45)'
   });
+
+  /** Decorative calibration towers placed on the main terrace. */
+  JA.TOWERS = Object.freeze([
+    { x: 260, y: 572, scale: 0.95, angle: 0.35, speed: 0.52, target: 42, name: 'West Pavilion' },
+    { x: 640, y: 560, scale: 1.08, angle: 1.20, speed: 0.65, target: 58, name: 'Imperial Terrace' },
+    { x: 1020, y: 572, scale: 0.95, angle: 2.10, speed: 0.48, target: 34, name: 'East Pavilion' }
+  ]);
 
   /** Tuning values for the ambient animation on the title / ready screen. */
   JA.SETTINGS = Object.freeze({
     maxDelta: 0.05,
     windStreakCount: 28,
+    cloudCount: 7,
+    moteCount: 34,
     rotorBaseSpeed: 0.65,
-    gustStrength: 1.0
+    parallaxStrength: 18
   });
 })(window);

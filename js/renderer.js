@@ -1,5 +1,6 @@
 /**
- * Renderer - procedural canvas artwork for the imperial terrace garden.
+ * Renderer - procedural 2D artwork for the ancient imperial terrace garden.
+ * Layered flat-shaded vector style with jade, carved stone and imperial gold.
  * All visuals are drawn with the Canvas 2D API (no external image assets).
  */
 (function (global) {
@@ -7,99 +8,287 @@
 
   var JA = (global.JadeAnemometer = global.JadeAnemometer || {});
   var P = JA.PALETTE;
+  var W = JA.VIEW.width;
+  var H = JA.VIEW.height;
 
   var Renderer = {};
 
-  Renderer.drawSky = function (ctx, w, h) {
+  /* --------------------------- drawing helpers --------------------------- */
+
+  function polygon(ctx, points, fill, stroke, lineWidth) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth || 1.5;
+      ctx.stroke();
+    }
+  }
+
+  function line(ctx, x1, y1, x2, y2, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function roundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth || 1.5;
+      ctx.stroke();
+    }
+  }
+
+  function glow(ctx, x, y, radius, inner, outer) {
+    var g = ctx.createRadialGradient(x, y, 2, x, y, radius);
+    g.addColorStop(0, inner);
+    g.addColorStop(1, outer || 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* ------------------------------ sky ------------------------------------ */
+
+  Renderer.drawSky = function (ctx, w, h, time) {
     var grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, P.skyTop);
-    grad.addColorStop(0.55, P.skyMid);
+    grad.addColorStop(0.32, P.skyUpper);
+    grad.addColorStop(0.68, P.skyMid);
     grad.addColorStop(1, P.skyBottom);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Soft moon / jade glow behind the terrace.
-    var glow = ctx.createRadialGradient(w * 0.72, h * 0.26, 10, w * 0.72, h * 0.26, 260);
-    glow.addColorStop(0, 'rgba(108, 230, 184, 0.26)');
-    glow.addColorStop(0.45, 'rgba(108, 230, 184, 0.08)');
-    glow.addColorStop(1, 'rgba(108, 230, 184, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
+    // Deterministic star field (twinkles gently, never jitters).
+    for (var i = 0; i < 54; i++) {
+      var sx = ((i * 197 + 53) % 1237) / 1237 * w;
+      var sy = ((i * 89 + 17) % 311) / 311 * (h * 0.48);
+      var twinkle = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 1.3 + i * 1.7));
+      ctx.fillStyle = 'rgba(229, 249, 231, ' + twinkle.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(sx, sy, i % 7 === 0 ? 1.7 : 1.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Jade moon with layered halo and delicate rim.
+    var mx = w * 0.76;
+    var my = h * 0.18;
+    var pulse = 1 + 0.04 * Math.sin(time * 0.7);
+    glow(ctx, mx, my, 210 * pulse, P.moonGlow);
+    glow(ctx, mx, my, 105 * pulse, 'rgba(233, 247, 223, 0.18)');
+    ctx.fillStyle = P.moon;
+    ctx.beginPath();
+    ctx.arc(mx, my, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(124, 240, 195, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Subtle crater wash for a hand-painted look.
+    ctx.fillStyle = 'rgba(146, 206, 180, 0.22)';
+    ctx.beginPath();
+    ctx.arc(mx - 12, my - 8, 11, 0, Math.PI * 2);
+    ctx.arc(mx + 14, my + 12, 7, 0, Math.PI * 2);
+    ctx.arc(mx + 6, my - 18, 5, 0, Math.PI * 2);
+    ctx.fill();
   };
 
-  function drawRidge(ctx, points, color, w, h) {
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (var i = 0; i < points.length; i++) {
-      ctx.lineTo(points[i][0] * w, points[i][1] * h);
+  Renderer.drawClouds = function (ctx, clouds, w) {
+    ctx.save();
+    for (var i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      ctx.fillStyle = 'rgba(132, 208, 180, ' + c.alpha.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.scale * 120, c.scale * 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.scale * 58, c.y + 5, c.scale * 66, c.scale * 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.scale * 70, c.y + 3, c.scale * 74, c.scale * 12, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.lineTo(w, h);
+    ctx.restore();
+  };
+
+  /* --------------------------- mountains --------------------------------- */
+
+  function drawRidge(ctx, points, color, w, h, shift, rim) {
+    ctx.beginPath();
+    ctx.moveTo(-40, h);
+    for (var i = 0; i < points.length; i++) {
+      ctx.lineTo(points[i][0] * w + shift, points[i][1] * h);
+    }
+    ctx.lineTo(w + 40, h);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
+    if (rim) {
+      ctx.beginPath();
+      for (var j = 0; j < points.length; j++) {
+        var px = points[j][0] * w + shift;
+        var py = points[j][1] * h;
+        if (j === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = P.mountainRim;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
   }
 
-  Renderer.drawMountains = function (ctx, w, h) {
+  Renderer.drawMountains = function (ctx, w, h, parallax, time) {
+    var px = parallax || 0;
     drawRidge(
       ctx,
-      [[0, 0.66], [0.12, 0.5], [0.24, 0.6], [0.38, 0.42], [0.52, 0.57], [0.66, 0.36], [0.8, 0.55], [0.92, 0.44], [1, 0.58]],
+      [[0, 0.60], [0.10, 0.45], [0.21, 0.56], [0.36, 0.35], [0.50, 0.53], [0.65, 0.31], [0.79, 0.51], [0.91, 0.40], [1.05, 0.55]],
       P.mountainFar,
       w,
-      h
+      h,
+      px * 0.25,
+      true
     );
     drawRidge(
       ctx,
-      [[0, 0.76], [0.16, 0.62], [0.3, 0.71], [0.47, 0.55], [0.62, 0.7], [0.78, 0.58], [1, 0.72]],
+      [[0, 0.70], [0.14, 0.56], [0.28, 0.66], [0.45, 0.49], [0.60, 0.64], [0.76, 0.52], [0.90, 0.61], [1.05, 0.67]],
       P.mountainMid,
       w,
-      h
+      h,
+      px * 0.55,
+      true
     );
     drawRidge(
       ctx,
-      [[0, 0.84], [0.2, 0.75], [0.42, 0.82], [0.64, 0.73], [0.84, 0.81], [1, 0.76]],
+      [[0, 0.79], [0.18, 0.68], [0.38, 0.77], [0.58, 0.66], [0.78, 0.75], [1.05, 0.70]],
       P.mountainNear,
       w,
-      h
+      h,
+      px * 0.9,
+      false
     );
 
-    // Drifting valley mist.
-    var mist = ctx.createLinearGradient(0, h * 0.68, 0, h * 0.9);
-    mist.addColorStop(0, 'rgba(155, 224, 196, 0)');
-    mist.addColorStop(0.5, P.mist);
-    mist.addColorStop(1, 'rgba(155, 224, 196, 0)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, h * 0.68, w, h * 0.22);
-  };
-
-  Renderer.drawTerrace = function (ctx, w, h) {
-    var y = h * 0.84;
-    var grad = ctx.createLinearGradient(0, y, 0, h);
-    grad.addColorStop(0, P.terraceEdge);
-    grad.addColorStop(0.12, P.terrace);
-    grad.addColorStop(1, P.stoneDark);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, y, w, h - y);
-
-    ctx.strokeStyle = P.goldDim;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-
-    // Subtle carved stone tiles.
-    ctx.strokeStyle = 'rgba(232, 204, 134, 0.1)';
-    ctx.lineWidth = 1;
-    for (var i = 1; i < 9; i++) {
-      var x = (w / 9) * i;
+    // Drifting valley mist ribbons between the ridges.
+    for (var i = 0; i < 3; i++) {
+      var my = h * (0.61 + i * 0.075);
+      var drift = Math.sin(time * 0.25 + i * 1.8) * 28 + px * (0.3 + i * 0.2);
+      var grad = ctx.createLinearGradient(0, my - 22, 0, my + 26);
+      grad.addColorStop(0, 'rgba(155, 224, 196, 0)');
+      grad.addColorStop(0.5, i === 1 ? 'rgba(155, 224, 196, 0.16)' : 'rgba(155, 224, 196, 0.10)');
+      grad.addColorStop(1, 'rgba(155, 224, 196, 0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(x, y + 4);
-      ctx.lineTo(x - 26, h);
-      ctx.stroke();
+      ctx.ellipse(w * 0.5 + drift, my, w * 0.62, 24 + i * 5, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
   };
 
-  Renderer.drawWindStreaks = function (ctx, streaks, w, h) {
+  /* ----------------------- distant imperial garden ----------------------- */
+
+  function drawPagoda(ctx, x, baseY, scale, color, trim) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(scale, scale);
+    // Stone foundation
+    polygon(ctx, [[-34, 0], [34, 0], [28, -12], [-28, -12]], color);
+    for (var tier = 0; tier < 3; tier++) {
+      var y = -12 - tier * 34;
+      var half = 26 - tier * 5;
+      // Body
+      ctx.fillStyle = color;
+      ctx.fillRect(-half + 4, y - 26, (half - 4) * 2, 26);
+      // Upturned eaves
+      polygon(
+        ctx,
+        [[-half - 12, y - 24], [half + 12, y - 24], [half + 4, y - 30], [0, y - 39], [-half - 4, y - 30]],
+        color,
+        trim,
+        1
+      );
+      line(ctx, -half - 12, y - 24, half + 12, y - 24, trim, 1);
+    }
+    // Spire
+    line(ctx, 0, -114, 0, -134, trim, 2);
+    ctx.fillStyle = trim;
+    ctx.beginPath();
+    ctx.arc(0, -136, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBamboo(ctx, x, baseY, scale, sway) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = 'rgba(18, 58, 48, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 5; i++) {
+      var ox = (i - 2) * 16;
+      var height = 75 + (i % 3) * 24;
+      ctx.beginPath();
+      ctx.moveTo(ox, 0);
+      ctx.quadraticCurveTo(ox + sway * 6, -height * 0.5, ox + sway * 12, -height);
+      ctx.stroke();
+      // Leaves
+      ctx.fillStyle = 'rgba(26, 78, 62, 0.85)';
+      for (var j = 1; j <= 3; j++) {
+        var ly = -height * (j / 4);
+        var lx = ox + sway * 9 * (j / 4);
+        polygon(ctx, [[lx, ly], [lx + 18, ly - 8], [lx + 10, ly + 2]], ctx.fillStyle);
+        polygon(ctx, [[lx, ly], [lx - 16, ly - 10], [lx - 8, ly + 2]], ctx.fillStyle);
+      }
+    }
+    ctx.restore();
+  }
+
+  Renderer.drawDistantGarden = function (ctx, w, h, time) {
+    var wallY = h * 0.70;
+    // Distant pagodas perched beyond the garden wall.
+    drawPagoda(ctx, 120, wallY + 6, 0.85, '#0c2a24', 'rgba(232, 204, 134, 0.30)');
+    drawPagoda(ctx, 1160, wallY + 6, 0.72, '#0c2a24', 'rgba(232, 204, 134, 0.28)');
+
+    // Garden wall with tiled coping.
+    ctx.fillStyle = P.wall;
+    ctx.fillRect(0, wallY, w, 62);
+    polygon(ctx, [[0, wallY], [w, wallY], [w, wallY - 6], [0, wallY - 6]], P.wallCap, P.goldDim, 1);
+    for (var x = 0; x < w; x += 32) {
+      line(ctx, x, wallY - 6, x + 12, wallY - 14, 'rgba(232, 204, 134, 0.22)', 1);
+      line(ctx, x + 12, wallY - 14, x + 24, wallY - 6, 'rgba(232, 204, 134, 0.22)', 1);
+    }
+    // Moon gate silhouette in the far wall.
+    ctx.strokeStyle = P.goldDim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, wallY + 46, 36, Math.PI, 0);
+    ctx.stroke();
+
+    var sway = Math.sin(time * 0.8) * 0.6;
+    drawBamboo(ctx, 62, wallY + 48, 1.05, sway);
+    drawBamboo(ctx, 1218, wallY + 48, 1.0, -sway);
+    drawBamboo(ctx, 185, wallY + 44, 0.72, sway * 0.8);
+    drawBamboo(ctx, 1095, wallY + 44, 0.70, -sway * 0.8);
+  };
+
+  /* ------------------------ wind streaks --------------------------------- */
+
+  Renderer.drawWindStreaks = function (ctx, streaks) {
     ctx.save();
     ctx.lineCap = 'round';
     for (var i = 0; i < streaks.length; i++) {
@@ -117,99 +306,446 @@
     ctx.restore();
   };
 
-  /**
-   * Draw the signature jade anemometer assembly:
-   * stone pedestal, jade tablet, brass hub, and four spinning cups.
-   */
-  Renderer.drawAnemometer = function (ctx, cx, cy, angle, scale) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
+  /* --------------------------- stone terraces ---------------------------- */
 
-    // Glow behind the rotor.
-    var glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 150);
-    glow.addColorStop(0, 'rgba(108, 230, 184, 0.24)');
-    glow.addColorStop(1, 'rgba(108, 230, 184, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, 150, 0, Math.PI * 2);
-    ctx.fill();
+  function drawBalustrade(ctx, x1, x2, y, spacing, height) {
+    // Horizontal stone rails
+    ctx.fillStyle = P.stone;
+    ctx.fillRect(x1, y - height, x2 - x1, 8);
+    ctx.fillStyle = P.stoneLight;
+    ctx.fillRect(x1, y - height, x2 - x1, 2);
+    ctx.fillStyle = P.stoneDark;
+    ctx.fillRect(x1, y - 7, x2 - x1, 7);
+    line(ctx, x1, y - 7, x2, y - 7, P.goldDim, 1);
 
-    // Outer calibration ring with tick marks.
-    ctx.strokeStyle = P.goldDim;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 118, 0, Math.PI * 2);
-    ctx.stroke();
-    for (var t = 0; t < 24; t++) {
-      var a = (t / 24) * Math.PI * 2;
-      var inner = t % 6 === 0 ? 106 : 112;
+    // Jade-inlaid stone posts
+    for (var x = x1; x <= x2 + 1; x += spacing) {
+      ctx.fillStyle = P.stone;
+      ctx.fillRect(x - 6, y - height - 8, 12, height + 8);
+      ctx.fillStyle = P.jadeMid;
+      ctx.fillRect(x - 2, y - height + 2, 4, height - 12);
+      polygon(ctx, [[x - 8, y - height - 8], [x + 8, y - height - 8], [x, y - height - 17]], P.stoneLight, P.goldDim, 1);
+    }
+  }
+
+  function drawStairs(ctx, cx, topY, bottomY, topW, bottomW, steps) {
+    for (var i = 0; i < steps; i++) {
+      var t0 = i / steps;
+      var t1 = (i + 1) / steps;
+      var y0 = topY + (bottomY - topY) * t0;
+      var y1 = topY + (bottomY - topY) * t1;
+      var w0 = topW + (bottomW - topW) * t0;
+      var w1 = topW + (bottomW - topW) * t1;
+      polygon(
+        ctx,
+        [[cx - w0 / 2, y0], [cx + w0 / 2, y0], [cx + w1 / 2, y1], [cx - w1 / 2, y1]],
+        i % 2 === 0 ? P.terraceTop : P.terraceFront,
+        'rgba(9, 28, 24, 0.55)',
+        1
+      );
+      line(ctx, cx - w1 / 2, y1, cx + w1 / 2, y1, P.goldDim, 0.8);
+    }
+    // Flanking carved cheek walls
+    polygon(
+      ctx,
+      [[cx - topW / 2 - 16, topY], [cx - topW / 2, topY], [cx - bottomW / 2, bottomY], [cx - bottomW / 2 - 22, bottomY]],
+      P.stone,
+      P.goldDim,
+      1
+    );
+    polygon(
+      ctx,
+      [[cx + topW / 2, topY], [cx + topW / 2 + 16, topY], [cx + bottomW / 2 + 22, bottomY], [cx + bottomW / 2, bottomY]],
+      P.stone,
+      P.goldDim,
+      1
+    );
+  }
+
+  Renderer.drawTerraces = function (ctx, w, h) {
+    // Far upper terrace (y = 500..560)
+    ctx.fillStyle = P.terraceEdge;
+    ctx.fillRect(0, 500, w, 60);
+    ctx.fillStyle = P.terraceFront;
+    ctx.fillRect(0, 530, w, 30);
+    line(ctx, 0, 500, w, 500, P.goldDim, 2);
+    drawBalustrade(ctx, 0, w, 500, 84, 26);
+
+    // Main calibration terrace (y = 560..622)
+    var mainGrad = ctx.createLinearGradient(0, 552, 0, 620);
+    mainGrad.addColorStop(0, P.terraceTop);
+    mainGrad.addColorStop(1, P.terraceFront);
+    ctx.fillStyle = mainGrad;
+    ctx.fillRect(0, 552, w, 70);
+    line(ctx, 0, 552, w, 552, P.gold, 2);
+    // Carved geometric frieze along the front face
+    ctx.fillStyle = P.stoneDark;
+    ctx.fillRect(0, 596, w, 26);
+    for (var fx = 20; fx < w; fx += 40) {
+      polygon(ctx, [[fx, 601], [fx + 12, 609], [fx, 617], [fx - 12, 609]], P.jadeDark, P.goldDim, 0.8);
+      ctx.fillStyle = P.jadeBright;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
-      ctx.lineTo(Math.cos(a) * 118, Math.sin(a) * 118);
+      ctx.arc(fx, 609, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Front promenade (y = 620..720)
+    var frontGrad = ctx.createLinearGradient(0, 620, 0, h);
+    frontGrad.addColorStop(0, P.terraceEdge);
+    frontGrad.addColorStop(0.25, P.terraceDark);
+    frontGrad.addColorStop(1, P.stoneDeep);
+    ctx.fillStyle = frontGrad;
+    ctx.fillRect(0, 620, w, h - 620);
+    line(ctx, 0, 620, w, 620, P.goldDim, 1.5);
+
+    // Perspective paving lines on the front promenade.
+    ctx.strokeStyle = 'rgba(232, 204, 134, 0.10)';
+    ctx.lineWidth = 1;
+    for (var i = 1; i < 11; i++) {
+      var x = (w / 11) * i;
+      ctx.beginPath();
+      ctx.moveTo(x, 622);
+      ctx.lineTo(x + (x - w / 2) * 0.28, h);
       ctx.stroke();
     }
+    for (var py = 652; py < h; py += 32) {
+      line(ctx, 0, py, w, py, 'rgba(232, 204, 134, 0.08)', 1);
+    }
 
-    // Stone support column down to the terrace.
+    // Central stairs link the main terrace to the front promenade (drawn last).
+    drawStairs(ctx, w * 0.5, 590, 648, 130, 190, 4);
+  };
+
+  /* -------------------------- jade decorations --------------------------- */
+
+  Renderer.drawJadeLantern = function (ctx, x, y, scale, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    var flicker = 0.9 + 0.1 * Math.sin(time * 4.2 + x * 0.03);
+    glow(ctx, 0, -56, 74 * flicker, P.lanternGlow);
+
+    // Stone pedestal and column
+    polygon(ctx, [[-20, 0], [20, 0], [15, -10], [-15, -10]], P.stone, P.goldDim, 1);
     ctx.fillStyle = P.stone;
-    ctx.fillRect(-9, 14, 18, 150);
-    ctx.fillStyle = P.stoneDark;
-    ctx.fillRect(3, 14, 6, 150);
-    ctx.fillStyle = P.stone;
+    ctx.fillRect(-6, -42, 12, 32);
+    ctx.fillStyle = P.stoneLight;
+    ctx.fillRect(-6, -42, 3, 32);
+
+    // Lantern housing with warm paper glow and jade frame
+    roundedRect(ctx, -14, -70, 28, 28, 4, 'rgba(255, 216, 148, 0.85)', P.jadeDark, 2);
+    roundedRect(ctx, -9, -65, 18, 18, 2, 'rgba(255, 240, 200, 0.9)');
+    line(ctx, 0, -70, 0, -42, P.jadeDark, 2);
+    line(ctx, -14, -56, 14, -56, P.jadeDark, 1.5);
+    // Upturned roof
+    polygon(ctx, [[-24, -72], [24, -72], [14, -80], [0, -88], [-14, -80]], P.stone, P.gold, 1.5);
+    ctx.fillStyle = P.jadeBright;
     ctx.beginPath();
-    ctx.moveTo(-42, 164);
-    ctx.lineTo(42, 164);
-    ctx.lineTo(30, 150);
-    ctx.lineTo(-30, 150);
-    ctx.closePath();
+    ctx.arc(0, -90, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  };
+
+  Renderer.drawJadeObelisk = function (ctx, x, y, scale, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    glow(ctx, 0, -62, 56, 'rgba(108, 230, 184, 0.16)');
+
+    // Tiered stone plinth
+    polygon(ctx, [[-24, 0], [24, 0], [19, -12], [-19, -12]], P.stone, P.goldDim, 1);
+    polygon(ctx, [[-18, -12], [18, -12], [14, -22], [-14, -22]], P.stoneDark, P.goldDim, 1);
+
+    // Faceted jade tablet
+    var shimmer = 0.85 + 0.15 * Math.sin(time * 1.6 + x * 0.01);
+    var grad = ctx.createLinearGradient(-14, -100, 14, -22);
+    grad.addColorStop(0, P.jadeBright);
+    grad.addColorStop(0.45, P.jadeMid);
+    grad.addColorStop(1, P.jadeDark);
+    polygon(ctx, [[-13, -22], [13, -22], [10, -96], [0, -108], [-10, -96]], grad, P.gold, 1.6);
+    // Carved vertical glyph channel
+    ctx.globalAlpha = shimmer;
+    line(ctx, 0, -92, 0, -32, 'rgba(245, 241, 228, 0.55)', 2);
+    for (var gy = -84; gy <= -40; gy += 14) {
+      line(ctx, -5, gy, 5, gy, 'rgba(245, 241, 228, 0.45)', 1.5);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  };
+
+  Renderer.drawLotusPond = function (ctx, x, y, w, h, time) {
+    ctx.save();
+    // Carved stone basin rim
+    roundedRect(ctx, x - 8, y - 8, w + 16, h + 16, 10, P.stone, P.goldDim, 1.5);
+    var water = ctx.createLinearGradient(x, y, x, y + h);
+    water.addColorStop(0, P.waterLight);
+    water.addColorStop(1, P.waterDeep);
+    roundedRect(ctx, x, y, w, h, 6, water, P.jadeDark, 1.5);
+
+    // Moon reflection and ripples
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    glow(ctx, x + w * 0.64, y + h * 0.35, 34, 'rgba(233, 247, 223, 0.18)');
+    for (var r = 0; r < 4; r++) {
+      var ry = y + 14 + r * 18 + Math.sin(time * 1.2 + r) * 2;
+      line(ctx, x + 24 + r * 12, ry, x + w - 24 - r * 12, ry, 'rgba(124, 240, 195, 0.14)', 1);
+    }
+    // Jade lily pads and lotus blossoms
+    for (var i = 0; i < 5; i++) {
+      var lx = x + 36 + i * ((w - 72) / 4) + Math.sin(time * 0.7 + i) * 2;
+      var ly = y + 22 + (i % 2) * 26;
+      ctx.fillStyle = P.jadeDark;
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 15, 7, 0, 0.25, Math.PI * 2 - 0.25);
+      ctx.lineTo(lx, ly);
+      ctx.fill();
+      ctx.strokeStyle = P.jadeMid;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (i % 2 === 0) {
+        polygon(ctx, [[lx - 6, ly - 2], [lx, ly - 11], [lx + 6, ly - 2]], '#f7d9de', P.goldDim, 0.7);
+        polygon(ctx, [[lx - 4, ly - 2], [lx, ly - 8], [lx + 4, ly - 2]], '#fff1e6');
+      }
+    }
+    ctx.restore();
+    ctx.restore();
+  };
+
+  Renderer.drawJadeDecorations = function (ctx, w, h, time) {
+    // Pair of jade obelisks flanking the central stairs.
+    Renderer.drawJadeObelisk(ctx, 512, 648, 0.85, time);
+    Renderer.drawJadeObelisk(ctx, 768, 648, 0.85, time);
+
+    // Warm lanterns at the terrace corners.
+    Renderer.drawJadeLantern(ctx, 84, 642, 1.05, time);
+    Renderer.drawJadeLantern(ctx, 1196, 642, 1.05, time);
+    Renderer.drawJadeLantern(ctx, 392, 552, 0.72, time + 1.1);
+    Renderer.drawJadeLantern(ctx, 888, 552, 0.72, time + 2.4);
+
+    // Lotus pond and jade tablet planter in the foreground.
+    Renderer.drawLotusPond(ctx, 150, 654, 230, 48, time);
+    Renderer.drawLotusPond(ctx, 900, 654, 230, 48, time);
+
+    // Foreground carved balustrade with jade inlay.
+    drawBalustrade(ctx, 0, w, 716, 92, 22);
+  };
+
+  /* ------------------------------ towers --------------------------------- */
+
+  /** Four-cup jade anemometer rotor, reusable on towers or as a centerpiece. */
+  Renderer.drawRotor = function (ctx, radius, angle, glowStrength) {
+    if (glowStrength) {
+      glow(ctx, 0, 0, radius * 1.55, 'rgba(108, 230, 184, ' + glowStrength + ')');
+    }
+    // Calibration ring with degree ticks
     ctx.strokeStyle = P.goldDim;
     ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.22, 0, Math.PI * 2);
     ctx.stroke();
+    for (var t = 0; t < 16; t++) {
+      var ta = (t / 16) * Math.PI * 2;
+      var inner = radius * (t % 4 === 0 ? 1.06 : 1.13);
+      line(ctx, Math.cos(ta) * inner, Math.sin(ta) * inner, Math.cos(ta) * radius * 1.22, Math.sin(ta) * radius * 1.22, P.goldDim, 1);
+    }
 
-    // Spinning rotor arms and jade cups.
     ctx.save();
     ctx.rotate(angle);
     for (var i = 0; i < 4; i++) {
       ctx.save();
       ctx.rotate((i * Math.PI) / 2);
-      ctx.strokeStyle = P.gold;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(92, 0);
-      ctx.stroke();
-
-      var cupGrad = ctx.createLinearGradient(78, -22, 108, 20);
+      line(ctx, 0, 0, radius * 0.84, 0, P.gold, 3);
+      var cupGrad = ctx.createLinearGradient(radius * 0.65, -radius * 0.2, radius * 1.02, radius * 0.2);
       cupGrad.addColorStop(0, P.jadeBright);
       cupGrad.addColorStop(1, P.jadeDark);
       ctx.fillStyle = cupGrad;
       ctx.beginPath();
-      ctx.arc(96, 0, 20, -Math.PI * 0.55, Math.PI * 0.55);
-      ctx.lineTo(96, 0);
+      ctx.arc(radius * 0.88, 0, radius * 0.20, -Math.PI * 0.55, Math.PI * 0.55);
+      ctx.lineTo(radius * 0.88, 0);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = P.gold;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.restore();
     }
     ctx.restore();
 
-    // Center jade tablet and brass hub.
     ctx.fillStyle = P.jadeDark;
     ctx.strokeStyle = P.gold;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = P.jadeBright;
     ctx.beginPath();
-    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.10, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  /** Standalone signature anemometer (kept for reuse / decorative centerpiece). */
+  Renderer.drawAnemometer = function (ctx, cx, cy, angle, scale) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale || 1, scale || 1);
+    ctx.fillStyle = P.stone;
+    ctx.fillRect(-9, 14, 18, 150);
+    polygon(ctx, [[-42, 164], [42, 164], [30, 150], [-30, 150]], P.stone, P.goldDim, 1.5);
+    Renderer.drawRotor(ctx, 92, angle, 0.22);
+    ctx.restore();
+  };
+
+  Renderer.drawTower = function (ctx, tower, time) {
+    ctx.save();
+    ctx.translate(tower.x, tower.y);
+    ctx.scale(tower.scale, tower.scale);
+
+    // Ground shadow
+    ctx.fillStyle = P.shadow;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 66, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Stepped stone plinth with gold trim
+    polygon(ctx, [[-62, 0], [62, 0], [54, -14], [-54, -14]], P.stoneDark, P.goldDim, 1.2);
+    polygon(ctx, [[-50, -14], [50, -14], [44, -28], [-44, -28]], P.stone, P.goldDim, 1.2);
+    line(ctx, -44, -28, 44, -28, P.gold, 1.2);
+
+    // Tapered carved stone column
+    var body = ctx.createLinearGradient(-34, -150, 34, -28);
+    body.addColorStop(0, P.stoneLight);
+    body.addColorStop(0.5, P.stone);
+    body.addColorStop(1, P.stoneDark);
+    polygon(ctx, [[-40, -28], [40, -28], [32, -148], [-32, -148]], body, P.goldDim, 1.2);
+    // Vertical jade inlay channels and carved horizontal bands
+    ctx.fillStyle = P.jadeDark;
+    ctx.fillRect(-20, -140, 7, 108);
+    ctx.fillRect(13, -140, 7, 108);
+    ctx.fillStyle = P.jadeBright;
+    ctx.fillRect(-18, -140, 2, 108);
+    ctx.fillRect(15, -140, 2, 108);
+    line(ctx, -37, -64, 37, -64, P.goldDim, 1);
+    line(ctx, -34, -112, 34, -112, P.goldDim, 1);
+
+    // Wind-speed gauge tablet mounted on the column face
+    var gx = 0;
+    var gy = -88;
+    roundedRect(ctx, gx - 23, gy - 17, 46, 34, 5, P.stoneDeep, P.gold, 1.4);
+    ctx.strokeStyle = 'rgba(232, 204, 134, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx, gy + 9, 15, Math.PI, 0);
+    ctx.stroke();
+    // Target band (jade) and live needle (gold)
+    ctx.strokeStyle = P.jadeMid;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx, gy + 9, 15, Math.PI + Math.PI * (tower.target / 100), Math.PI + Math.PI * ((tower.target + 12) / 100));
+    ctx.stroke();
+    var needle = Math.PI + Math.PI * Math.abs(Math.sin(time * 0.55 + tower.angle));
+    line(ctx, gx, gy + 9, gx + Math.cos(needle) * 13, gy + 9 + Math.sin(needle) * 13, P.gold, 1.8);
+    ctx.fillStyle = P.gold;
+    ctx.beginPath();
+    ctx.arc(gx, gy + 9, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Imperial eave cap with upturned corners
+    polygon(ctx, [[-58, -146], [58, -146], [46, -156], [0, -170], [-46, -156]], P.stoneDark, P.gold, 1.6);
+    polygon(ctx, [[-52, -148], [52, -148], [42, -154], [0, -164], [-42, -154]], P.wallCap);
+    line(ctx, -58, -146, 58, -146, P.gold, 1.5);
+    ctx.fillStyle = P.jadeBright;
+    ctx.beginPath();
+    ctx.arc(0, -172, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hanging jade wind chimes from both eave corners
+    for (var s = -1; s <= 1; s += 2) {
+      var swing = Math.sin(time * 1.4 + tower.angle + s) * 3;
+      var cxp = s * 48;
+      line(ctx, cxp, -146, cxp + swing, -130, P.goldDim, 1);
+      roundedRect(ctx, cxp + swing - 3, -130, 6, 13, 2, P.jadeMid, P.goldDim, 0.8);
+    }
+
+    // Rotor mast and spinning jade anemometer
+    ctx.fillStyle = P.goldDeep;
+    ctx.fillRect(-3, -186, 6, 22);
+    ctx.save();
+    ctx.translate(0, -202);
+    var rotorAngle = tower.angle + time * tower.speed;
+    Renderer.drawRotor(ctx, 42, rotorAngle, 0.20);
     ctx.restore();
+
+    ctx.restore();
+  };
+
+  Renderer.drawTowers = function (ctx, towers, time) {
+    for (var i = 0; i < towers.length; i++) Renderer.drawTower(ctx, towers[i], time);
+  };
+
+  /* --------------------------- foreground -------------------------------- */
+
+  Renderer.drawForeground = function (ctx, w, h, time) {
+    // Soft corner vignette frames the scene without hiding the towers.
+    var vignette = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.42, w * 0.5, h * 0.48, w * 0.72);
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(2, 12, 10, 0.42)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+
+    // Hanging jade vines in the upper corners.
+    for (var side = 0; side < 2; side++) {
+      var baseX = side === 0 ? 0 : w;
+      var dir = side === 0 ? 1 : -1;
+      for (var i = 0; i < 4; i++) {
+        var x = baseX + dir * (16 + i * 22);
+        var len = 62 + (i % 3) * 26;
+        var sway = Math.sin(time * 0.9 + i * 1.3) * 4;
+        ctx.strokeStyle = 'rgba(52, 179, 137, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(x + sway, len * 0.55, x + sway * 1.5, len);
+        ctx.stroke();
+        for (var j = 1; j <= 3; j++) {
+          var ly = len * (j / 4);
+          var lx = x + sway * (j / 3);
+          polygon(ctx, [[lx, ly], [lx + dir * 11, ly + 6], [lx, ly + 9]], 'rgba(52, 179, 137, 0.55)');
+        }
+      }
+    }
+  };
+
+  Renderer.drawMotes = function (ctx, motes, time) {
+    ctx.save();
+    for (var i = 0; i < motes.length; i++) {
+      var m = motes[i];
+      var x = m.x + Math.sin(time * m.drift + m.phase) * 18;
+      var y = m.y + Math.cos(time * m.drift * 0.7 + m.phase) * 12;
+      var a = m.alpha * (0.55 + 0.45 * Math.sin(time * 2 + m.phase));
+      glow(ctx, x, y, m.radius * 5, 'rgba(124, 240, 195, ' + (a * 0.35).toFixed(3) + ')');
+      ctx.fillStyle = 'rgba(214, 255, 230, ' + a.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  /** Master draw call for the full imperial terrace garden scene. */
+  Renderer.drawScene = function (ctx, env) {
+    var time = env.time;
+    Renderer.drawSky(ctx, W, H, time);
+    Renderer.drawClouds(ctx, env.clouds, W);
+    Renderer.drawMountains(ctx, W, H, env.parallax, time);
+    Renderer.drawDistantGarden(ctx, W, H, time);
+    Renderer.drawWindStreaks(ctx, env.windStreaks);
+    Renderer.drawTerraces(ctx, W, H);
+    Renderer.drawJadeDecorations(ctx, W, H, time);
+    Renderer.drawTowers(ctx, env.towers, time);
+    Renderer.drawForeground(ctx, W, H, time);
+    Renderer.drawMotes(ctx, env.motes, time);
   };
 
   JA.Renderer = Renderer;

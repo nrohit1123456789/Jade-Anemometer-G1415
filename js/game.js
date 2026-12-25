@@ -1,7 +1,7 @@
 /**
- * Game - core loop, state machine and ambient simulation for Jade Anemometer.
- * Phase 1 establishes the playable shell; gameplay systems are layered on
- * in later phases without changing this public interface.
+ * Game - core loop, state machine and imperial terrace environment.
+ * Phase 2 establishes the atmospheric garden, stone platforms, jade
+ * decorations and calibration towers; gameplay systems follow in later phases.
  */
 (function (global) {
   'use strict';
@@ -16,14 +16,24 @@
     this.rotorAngle = 0;
     this.lastFrame = 0;
     this.running = false;
+    this.targetParallax = 0;
+    this.parallax = 0;
+
     this.windStreaks = this.createWindStreaks(JA.SETTINGS.windStreakCount);
+    this.clouds = this.createClouds(JA.SETTINGS.cloudCount);
+    this.motes = this.createMotes(JA.SETTINGS.moteCount);
+    this.towers = JA.TOWERS.map(function (t) {
+      return { x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed, target: t.target, name: t.name };
+    });
 
     this.tick = this.tick.bind(this);
     this.handleResize = this.canvasManager.resize.bind(this.canvasManager);
     this.handleVisibility = this.handleVisibility.bind(this);
+    this.handlePointerMove = this.handlePointerMove.bind(this);
 
     global.addEventListener('resize', this.handleResize);
     document.addEventListener('visibilitychange', this.handleVisibility);
+    this.canvasManager.canvas.addEventListener('pointermove', this.handlePointerMove);
   }
 
   Game.prototype.createWindStreaks = function (count) {
@@ -31,15 +41,49 @@
     for (var i = 0; i < count; i++) {
       streaks.push({
         x: Math.random() * JA.VIEW.width,
-        y: 80 + Math.random() * (JA.VIEW.height * 0.76),
+        y: 100 + Math.random() * (JA.VIEW.height * 0.55),
         speed: 55 + Math.random() * 115,
         length: 40 + Math.random() * 90,
         width: 1 + Math.random() * 1.8,
-        alpha: 0.12 + Math.random() * 0.32,
+        alpha: 0.10 + Math.random() * 0.28,
         phase: Math.random() * Math.PI * 2
       });
     }
     return streaks;
+  };
+
+  Game.prototype.createClouds = function (count) {
+    var clouds = [];
+    for (var i = 0; i < count; i++) {
+      clouds.push({
+        x: (i / count) * JA.VIEW.width + Math.random() * 90,
+        y: 70 + Math.random() * 210,
+        speed: 5 + Math.random() * 9,
+        scale: 0.55 + Math.random() * 0.85,
+        alpha: 0.05 + Math.random() * 0.08
+      });
+    }
+    return clouds;
+  };
+
+  Game.prototype.createMotes = function (count) {
+    var motes = [];
+    for (var i = 0; i < count; i++) {
+      motes.push({
+        x: 80 + Math.random() * (JA.VIEW.width - 160),
+        y: 160 + Math.random() * (JA.VIEW.height - 240),
+        radius: 1 + Math.random() * 1.6,
+        alpha: 0.25 + Math.random() * 0.5,
+        drift: 0.4 + Math.random() * 0.8,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    return motes;
+  };
+
+  Game.prototype.handlePointerMove = function (event) {
+    var pt = this.canvasManager.toLogical(event.clientX, event.clientY);
+    this.targetParallax = ((pt.x / JA.VIEW.width) - 0.5) * -2 * JA.SETTINGS.parallaxStrength;
   };
 
   Game.prototype.setState = function (next) {
@@ -87,6 +131,8 @@
   Game.prototype.update = function (dt) {
     if (this.state === JA.STATE.PAUSED) return;
     this.time += dt;
+    this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
+    this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
 
     var w = JA.VIEW.width;
     for (var i = 0; i < this.windStreaks.length; i++) {
@@ -95,28 +141,27 @@
       s.phase += dt * 1.6;
       if (s.x - s.length > w) {
         s.x = -20;
-        s.y = 80 + Math.random() * (JA.VIEW.height * 0.76);
+        s.y = 100 + Math.random() * (JA.VIEW.height * 0.55);
       }
     }
-
-    // Gentle gust modulation keeps the anemometer rotor alive visually.
-    var gust = 0.7 + 0.3 * Math.sin(this.time * 0.8);
-    this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * gust * dt;
+    for (var c = 0; c < this.clouds.length; c++) {
+      var cloud = this.clouds[c];
+      cloud.x += cloud.speed * dt;
+      if (cloud.x - 180 * cloud.scale > w) cloud.x = -180 * cloud.scale;
+    }
   };
 
   Game.prototype.render = function () {
     var cm = this.canvasManager;
-    var ctx = cm.ctx;
-    var w = cm.width;
-    var h = cm.height;
-    var R = JA.Renderer;
-
     cm.beginFrame();
-    R.drawSky(ctx, w, h);
-    R.drawMountains(ctx, w, h);
-    R.drawWindStreaks(ctx, this.windStreaks, w, h);
-    R.drawTerrace(ctx, w, h);
-    R.drawAnemometer(ctx, w * 0.5, h * 0.46, this.rotorAngle, this.state === JA.STATE.MENU ? 1.15 : 0.9);
+    JA.Renderer.drawScene(cm.ctx, {
+      time: this.time,
+      parallax: this.parallax,
+      windStreaks: this.windStreaks,
+      clouds: this.clouds,
+      motes: this.motes,
+      towers: this.towers
+    });
     cm.endFrame();
   };
 
