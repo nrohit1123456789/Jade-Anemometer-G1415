@@ -141,6 +141,43 @@ body {
 #hud-wind[data-level="yellow"] { color: var(--gold); }
 #hud-wind[data-level="red"] { color: #f0b0a6; }
 
+/* HUD objective and level displays */
+#hud-level {
+  font-variant-numeric: tabular-nums;
+}
+#hud-level[data-level="completed"] {
+  color: var(--jade);
+}
+#hud-objectives {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-left: 1em;
+}
+#hud-objectives .hud-objective-label {
+  color: var(--gold);
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+#hud-objective-text {
+  color: var(--cream);
+  font-size: 0.82em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+#hud-objectives .hud-pill {
+  flex-shrink: 0;
+}
+
+/* Level completed indicator */
+.hud-pill.completed .hud-value {
+  color: var(--jade);
+}
+
 .btn-icon {
   width: 40px;
   height: 40px;

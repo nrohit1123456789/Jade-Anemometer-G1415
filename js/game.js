@@ -143,6 +143,24 @@
     this.player.reset();
     this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
+    this.objectiveText = this.objectiveTextForLevel(this.selectedLevel);
+  };
+
+  /** Return a concise objective description for the given stage level. */
+  Game.prototype.objectiveTextForLevel = function (level) {
+    if (level === 1) {
+      return 'Equalize both gauges to the shared reading then confirm';
+    }
+    if (level === 2 || level === 3) {
+      return 'Equalize all towers to the shared 52 kt target within 3.0 kt spread';
+    }
+    if (level === 4) {
+      return 'Bring each tower\'s gauge to its own 5°-grid target reading';
+    }
+    if (level === 5) {
+      return 'Equalize six nodes to shared 52 kt target within 3.0 kt spread';
+    }
+    return 'Complete the stage';
   };
 
   /**

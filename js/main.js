@@ -18,10 +18,14 @@
     var ui = {
       hud: document.getElementById('hud-top'),
       hudStage: document.getElementById('hud-stage'),
+      hudLevel: document.getElementById('hud-level'),
+      hudObjectiveText: document.getElementById('hud-objective-text'),
       playerBar: document.getElementById('player-bar'),
       playerHUD: {
         name: document.getElementById('player-tower-name'),
         status: document.getElementById('player-status'),
+        level: document.getElementById('hud-level'),
+        objectiveText: document.getElementById('hud-objective-text'),
         angle: document.getElementById('player-angle'),
         wind: document.getElementById('player-wind'),
         target: document.getElementById('player-target'),
