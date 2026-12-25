@@ -715,7 +715,7 @@
     // Wind-speed gauge tablet mounted on the column face.
     var gx = 0;
     var gy = -88;
-    var status = JA.Wind.status(tower);
+    var status = JA.Puzzle.readingOf(tower);
     var gaugeColors = { green: P.jadeBright, yellow: P.gold, red: '#e87e71' };
     var gaugeColor = gaugeColors[status.level];
     roundedRect(ctx, gx - 26, gy - 21, 52, 40, 5, P.stoneDeep, gaugeColor, 1.4);
@@ -789,7 +789,7 @@
     var rotorY = -asm.mast;
     ctx.fillStyle = asm.inlay || P.goldDeep;
     ctx.fillRect(-3, dialY, 6, 22);
-    var towerWind = JA.Wind.speed(tower, tower.angle);
+    var towerWind = JA.Puzzle.speedOf(tower);
     var dialAngle = Math.max(0, Math.min(90, tower.angle)) / 90 * Math.PI * 0.5;
     ctx.strokeStyle = P.goldDim;
     ctx.lineWidth = 2;
@@ -857,7 +857,7 @@
       var isSelected = b === player.selectedIndex;
       var bx = bt.x - 56 * bt.scale;
       var by = bt.y - (basm.mast + basm.radius + 12) * bt.scale;
-      var bStatus = JA.Wind.status(bt);
+      var bStatus = JA.Puzzle.readingOf(bt);
       if (isSelected) {
         glow(ctx, bx, by, 20, 'rgba(232, 204, 134, 0.45)');
       }
@@ -1028,8 +1028,8 @@
     if (!cfg || !towers || towers.length !== 2) return;
     var a = towers[0];
     var b = towers[1];
-    var sa = JA.Wind.status(a);
-    var sb = JA.Wind.status(b);
+    var sa = JA.Puzzle.readingOf(a);
+    var sb = JA.Puzzle.readingOf(b);
     var diff = Math.abs(sa.speed - sb.speed);
     var balanced = a.calibrated && b.calibrated;
     var aligned = sa.level === 'green' && sb.level === 'green';
@@ -1423,7 +1423,7 @@
     var cfg = env.level2;
     var towers = env.towers;
     if (!cfg || !towers || towers.length !== 3) return;
-    var statuses = towers.map(function (t) { return JA.Wind.status(t); });
+    var statuses = towers.map(function (t) { return JA.Puzzle.readingOf(t); });
     var lit = towers.map(function (t, i) { return t.lit !== false; });
     var allLit = lit.every(Boolean);
     var balanced = towers.every(function (t) { return t.calibrated; });

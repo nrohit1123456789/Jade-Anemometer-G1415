@@ -55,13 +55,33 @@
       return clamp((tower.baseWind || 50) * stageWind * exposure, LIMITS.min, LIMITS.max);
     },
 
+    /**
+     * Rotor sensitivity scale that keeps every curve inside the 0-100 kt
+     * gauge: a single positive factor applied to the whole curve, so no
+     * reading plateaus flat at the clamp bounds and the speed curve stays
+     * strictly monotonic in the rotor angle.
+     */
+    fitScale: function (tower) {
+      var amb = this.ambient(tower);
+      if (!isFinite(amb)) return 1;
+      var head = Math.min((LIMITS.max - 1 - amb) / (LIMITS.pivotAngle - LIMITS.min),
+        (amb - 1) / (LIMITS.pivotAngle - LIMITS.min));
+      if (!(head > 0)) return 0.5;
+      var c = tower.windConfig || {};
+      var stageWind = c.stageWind !== undefined ? c.stageWind : 1;
+      var base = c.sensitivity !== undefined ? c.sensitivity : 0.8;
+      var maxRaw = base * stageWind * 1.12; // max incidence factor is 1.12
+      if (!(maxRaw > 0)) return 1;
+      return head / maxRaw > 1 ? 1 : head / maxRaw;
+    },
+
     /** Rotor sensitivity in knots per degree, including incidence curvature. */
     sensitivity: function (tower, angle) {
       var c = tower.windConfig || {};
       var stageWind = c.stageWind !== undefined ? c.stageWind : 1;
       var base = c.sensitivity !== undefined ? c.sensitivity : 0.8;
       var incidence = 0.88 + 0.24 * Math.abs(Math.sin((LIMITS.pivotAngle - this.normalizeAngle(angle)) * Math.PI / 180));
-      return base * stageWind * incidence;
+      return base * stageWind * incidence * this.fitScale(tower);
     },
 
     /** Accurate wind speed (knots) for a tower configuration at a rotor angle. */

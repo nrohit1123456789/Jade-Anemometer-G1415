@@ -119,6 +119,10 @@
       tower.angle = clamp(Math.round(knocked * 10) / 10,
         JA.CALIBRATION.minAngle, JA.CALIBRATION.maxAngle);
       tower.hitFlash = 0.9;
+      // Drop any pending rotate/hold input so it cannot fight the jolt.
+      this.game.player.stopHold();
+      this.game.syncTowers();
+      this.game.player.syncHUD();
       Audio.play('impact');
       this.game.player.flash('Stone struck ' + tower.name + '! Rotor jolted — realign.', 1.8);
       this.game.player.syncHUD();

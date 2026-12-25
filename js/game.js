@@ -28,6 +28,7 @@
     this.parallax = 0;
     this.spotlightActive = false;
     this.spotlightAngle = 0;
+    this.lastTowerSyncSig = null;
 
     this.windStreaks = this.createWindStreaks(JA.SETTINGS.windStreakCount);
     this.clouds = this.createClouds(JA.SETTINGS.cloudCount);
@@ -137,38 +138,53 @@
     for (var i = 0; i < this.towers.length; i++) {
       this.towers[i].lit = this.isTowerLit(this.towers[i]);
     }
+    this.syncTowers();
     this.hazards.reset();
     this.player.reset();
     this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
   };
 
+  /**
+   * Refresh the canonical wind reading and spotlight state for every tower,
+   * and enforce the invariant that a calibrated node always stays green.
+   * Called every update so HUD, roster, plaques and canvas agree on the
+   * same wind-speed reading.
+   */
+  Game.prototype.syncTowers = function () {
+    var towers = this.towers;
+    var sig = '';
+    for (var i = 0; i < towers.length; i++) {
+      var t = towers[i];
+      t.wind = JA.Wind.status(t);
+      t.windAt = t.angle;
+      t.lit = this.isTowerLit(t);
+      if (t.calibrated && t.wind.level !== 'green') {
+        t.calibrated = false;
+        if (this.player) this.player.flash(t.name + ' left the aligned band — realign.', 1.8);
+      }
+      sig += t.angle.toFixed(1) + '|' + (t.calibrated ? 1 : 0) + '|' +
+        (t.wind ? t.wind.level : 'none') + '|' + (t.lit ? 1 : 0) + ';';
+    }
+    this.towerSyncSig = sig;
+    return sig;
+  };
+
   /** Check whether every required gauge is equalized and locked in. */
   Game.prototype.evaluateCompletion = function () {
     if (this.state !== JA.STATE.PLAYING || !this.towers.length) return false;
-    var equalize = this.towers.length >= 2 && this.towers.every(function (t) { return Boolean(t.equalize); });
-    var statuses = this.towers.map(function (t) {
-      return JA.Wind.status(t);
-    });
-    var aligned = this.towers.every(function (t, i) {
-      return t.calibrated && statuses[i].level === 'green';
-    });
-    if (!aligned) return false;
-
-    var speeds = statuses.map(function (s) { return s.speed; });
-    var spread = Math.max.apply(null, speeds) - Math.min.apply(null, speeds);
-    if (equalize && spread > JA.CALIBRATION.greenTolerance * 2) return false;
-
+    var result = JA.Puzzle.evaluateCompletion(this.towers);
+    if (!result.ok) return false;
     this.winSummary = {
       level: this.selectedLevel,
-      equalize: equalize,
-      spread: Math.round(spread * 10) / 10,
+      equalize: result.equalize,
+      spread: result.equalize ? result.spread : 0,
       readings: this.towers.map(function (t, i) {
         return {
           name: t.name,
-          speed: statuses[i].speed,
-          target: statuses[i].target,
-          delta: statuses[i].delta
+          speed: result.readings[i].speed,
+          target: result.readings[i].target,
+          delta: result.readings[i].delta
         };
       })
     };
@@ -243,6 +259,13 @@
 
   Game.prototype.update = function (dt) {
     if (this.state === JA.STATE.PAUSED || this.state === JA.STATE.EXITED) return;
+    // Single source of truth for wind readings: refresh every tower's
+    // cached reading and spotlight state before anything consumes them.
+    this.syncTowers();
+    if (this.towerSyncSig !== this.lastTowerSyncSig) {
+      this.lastTowerSyncSig = this.towerSyncSig;
+      if (this.player && this.player.syncHUD) this.player.syncHUD();
+    }
     this.time += dt;
     this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
@@ -258,7 +281,7 @@
 
     for (var t = 0; t < this.towers.length; t++) {
       var tower = this.towers[t];
-      var wind = JA.Wind.speed(tower, tower.angle);
+      var wind = JA.Puzzle.speedOf(tower);
       var A = JA.ANEMOMETER;
       var gust = Math.sin(this.time * 1.7 + t * 1.3) * A.gustAmplitude;
       tower.spinRate = A.minSpin + wind * A.windSpinScale + gust;

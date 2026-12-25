@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 13 - Level 2 Design** builds Stage 2 as an advanced three-node terrace puzzle combining wind-speed equalization, rotating spotlight visibility and active cracking stone counterweights, building on the Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 14 - Advanced Puzzle Logic** makes every wind reading exact and centralized (no saturating flat readings), syncs all tower state (readings, spotlight visibility, calibration) into a single source of truth, and requires the player to actually adjust rotors: green-band confirm hints, an equalization spread guard, and automatic revocation of any calibrated node that drifts out of the green band, building on the Phase 13 Level 2 design, Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -11,6 +11,7 @@ A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 13 - L
 │   └── style.css       # Responsive jade-and-gold layout and UI styling
 ├── js/
 │   ├── hazards.js      # Cracking counterweight warnings, falling physics and collision detection
+│   ├── puzzle.js       # Canonical puzzle model: readings, objectives, turn hints, stage validation
 │   ├── config.js       # Logical viewport, palette, states, levels and tuning values
 │   ├── wind.js         # Wind-speed calculation, tower configurations and gauge status
 │   ├── audio.js        # Web Audio API UI chimes and persisted sound preference
@@ -49,7 +50,7 @@ Then visit `http://localhost:8145`.
 
 Each tower carries its own individual jade-tablet anemometer assembly (roman seal I–VI, distinct jade accent, rotor radius and mast height, unique spin phase, plus a numbered selection badge): an engraved N→E 0°–90° dial, a compass direction vane that turns immediately with player input, a live wind gauge needle, and four concave jade cups whose spin rate scales with the measured wind speed.
 
-Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
+Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. The sensitivity is scaled (`JA.Wind.fitScale`) so every tower's 0°–90° curve stays strictly increasing and strictly inside the 0–100 kt gauge; no reading plateaus flat at a clamp bound. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
 
 A 0°–90° angle indicator track in the control bar and on the canvas selection plaque tracks the current rotor position, while a brief color-matched ring flare around the rotor confirms every adjustment.
 
@@ -83,8 +84,17 @@ Stage 2 combines all three systems on three symmetric towers: **West Terrace** (
 | `A` / `←`, `D` / `→` | Step by 5°, then hold for smooth continuous rotation (hold `Shift` for 1°) |
 | **− 5° / + 5° buttons** | Click for a 5° step, or press and hold for smooth continuous rotation |
 | **Standard 5° / Fine 1°** | Toggle between 5° and 1° steps for keys, buttons, wheel and drag |
-| `Space` / **Confirm** | Lock in a calibrated tower (green gauge) |
+| `Space` / **Confirm** | Lock in a calibrated tower (green gauge), with a turn hint if it is not yet aligned |
 | `R` | Restart the current stage |
+
+### Advanced Puzzle Logic (Phase 14)
+
+All consumers (HUD, roster, selection plaques, balance bridges, equalization plaque, tutorial logic and the counterweight system) read wind data through the canonical `JA.Puzzle` model, and the game refreshes every tower's cached reading plus spotlight visibility each update (`Game.syncTowers()`), re-syncing the HUD whenever any reading, angle, calibration or shadow state changes.
+
+- **Accurate readings:** each tower has a strictly increasing, non-saturating wind curve across 0°–90°, so every grid angle produces a distinct, real reading. Stage targets are snapped onto the 5° grid so each stage has at least one green-band grid angle per tower; `JA.Puzzle.validateStage()` checks monotonicity, non-saturation, green grid solutions and red starting angles.
+- **Turn hints:** confirming an unaligned node explains the exact rotor turn to reach its green band (e.g. “turn rotor up about 25° to 35 kt”); while a node is hidden by the searchlight the hint is replaced by “the searchlight hides this reading.”
+- **Spread guard:** equalization stages reject a node that would push the shared spread past 3.0 kt (`JA.Puzzle.canCalibrate`), so the player must bring all nodes close together.
+- **Calibration invariant:** a calibrated node that ever leaves the green band is automatically returned to uncalibrated, so a win always corresponds to all-green, equalized, confirmed nodes. An unbraced counterweight jolt drops any pending rotate input so it cannot fight the knock.
 
 ## Environment & Scaling
 

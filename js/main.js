@@ -172,7 +172,7 @@
       if (player.selectedIndex < 0) return 0;
       if (!player.adjustedThisLevel) return 1;
       var bothGreen = towers.every(function (t) {
-        return JA.Wind.status(t).level === 'green';
+        return JA.Puzzle.readingOf(t).level === 'green';
       });
       return bothGreen ? 3 : 2;
     }

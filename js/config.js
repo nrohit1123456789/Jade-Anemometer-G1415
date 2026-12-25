@@ -254,9 +254,12 @@
         calibrated: false
       };
       // Target is an exact reading on the 5-degree adjustment grid, so every
-      // tower is solvable with coarse keys/buttons as well as 1-degree fine steps.
+      // tower is solvable with coarse keys/buttons as well as 1-degree fine
+      // steps; snap the target so a grid solution is always green.
       var solutionAngle = 25 + ((i * 3 + levelId * 2) % 10) * 5;
       tower.target = clamp(Math.round(JA.Wind.speed(tower, solutionAngle)), 5, 95);
+      var snapped = (JA.Puzzle && JA.Puzzle.snapTarget) ? JA.Puzzle.snapTarget(tower) : null;
+      if (snapped !== null) tower.target = snapped;
       var offset = (i % 2 === 0 ? -1 : 1) * (18 + (i * 3 + levelId) % 10);
       var startAngle = clamp(Math.round((solutionAngle + offset) / 5) * 5, 0, 90);
       tower.angle = startAngle;

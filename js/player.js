@@ -67,11 +67,11 @@
   };
 
   Player.prototype.windSpeed = function (tower) {
-    return JA.Wind.speed(tower, tower.angle);
+    return JA.Puzzle.speedOf(tower);
   };
 
   Player.prototype.windStatus = function (tower) {
-    return JA.Wind.status(tower, this.windSpeed(tower));
+    return JA.Puzzle.readingOf(tower);
   };
 
   Player.prototype.gaugeState = function (tower) {
@@ -177,24 +177,42 @@
       this.flash('Tower already calibrated', 1.2);
       return true;
     }
-    if (this.gaugeState(tower) === 'green') {
-      tower.calibrated = true;
-      Audio.play('calibrate');
-      var doneCount = this.towers().filter(function (t) { return t.calibrated; }).length;
-      var allDone = doneCount === this.towers().length;
-      this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
-      if (allDone) {
-        this.flash('All gauges equalized — stage complete!', 1.8);
+    if (this.gaugeState(tower) !== 'green') {
+      var hint = JA.Puzzle.turnHint(tower);
+      var msg;
+      if (this.game.spotlightActive && !this.game.isTowerLit(tower)) {
+        msg = 'Not aligned — the searchlight hides this reading.';
+      } else if (hint) {
+        msg = 'Not aligned — ' + (hint.direction === 'increase'
+          ? 'turn rotor up about ' + hint.degrees + '°'
+          : 'turn rotor down about ' + hint.degrees + '°') +
+          ' to ' + JA.Wind.format(tower.target);
       } else {
-        this.flash(tower.name + ' equalized · ' + doneCount + ' / ' + this.towers().length + ' nodes balanced', 1.6);
+        msg = 'Not aligned — match the green band of ' + JA.Wind.format(tower.target);
       }
-      this.syncHUD();
-      this.game.evaluateCompletion();
-      return true;
+      this.flash(msg, 1.7);
+      Audio.play('error');
+      return false;
     }
-    this.flash('Not aligned — match the green target', 1.7);
-    Audio.play('error');
-    return false;
+    if (!JA.Puzzle.canCalibrate(tower, this.towers())) {
+      var spreadNow = JA.Puzzle.spreadOf(this.towers());
+      this.flash('Spread too wide — this node is ' + spreadNow.toFixed(1) + ' kt from the others (max ' + JA.Puzzle.maxSpread() + ' kt).', 1.8);
+      Audio.play('error');
+      return false;
+    }
+    tower.calibrated = true;
+    Audio.play('calibrate');
+    var doneCount = this.towers().filter(function (t) { return t.calibrated; }).length;
+    var allDone = doneCount === this.towers().length;
+    this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
+    if (allDone) {
+      this.flash('All gauges equalized — stage complete!', 1.8);
+    } else {
+      this.flash(tower.name + ' equalized · ' + doneCount + ' / ' + this.towers().length + ' nodes balanced', 1.6);
+    }
+    this.syncHUD();
+    this.game.evaluateCompletion();
+    return true;
   };
 
   /** Reset player interaction state when a stage starts or restarts. */
