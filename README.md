@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 15 - Level 3 Extension** adds Stage 3 as a larger four-node terrace convergence (Stage 2 becomes three nodes), extending the equalization puzzle while keeping the original gameplay mechanics, building on the Phase 14 advanced puzzle logic, Phase 13 Level 2 design, Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 17 - Level 5 Extension** turns Stage 5 into the final six-node terrace convergence (Stage 4 keeps five independent-target towers), and tightens counterweight warnings (2.4 s) and narrows the searchlight beam from Stage 4 onward, extending the equalization puzzle while keeping the original gameplay mechanics, building on the Phase 16 Level 4 Extension and the Phase 14 advanced puzzle logic, Phase 13 Level 2 design, Phase 12 counterweight system, Phase 11 spotlight system, Phase 10 completion detection, Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -79,6 +79,14 @@ Stage 2 combines all three systems on three symmetric towers: **West Terrace** (
 ### Stage 3 — Terrace Convergence (Larger Multi-Node Puzzle)
 
 Stage 3 scales the equalization puzzle up to four symmetric towers on the larger terrace layout (TOWER_SLOTS[4]): **West Pavilion** (35°), **Jade Terrace** (70°), **Imperial Spire** (25°) and **Lotus Watch** (80°). One shared **52 kt** target is required; each node has a 5°-grid solution (55°, 45°, 50° and 60°), and the equalization plaque now shows four node chips. Completion requires all four gauges green, confirmed and within the 3.0 kt spread, while the sweeping beam and four cracking counterweights keep pressure on the player.
+
+### Stage 4 — Imperial Wind Challenge (Five-Node Independent Puzzle)
+
+Stage 4 keeps five independent-target towers on the wider terrace layout (TOWER_SLOTS[5]). Each tower carries its own exact target (5°-grid snapped), so there is no shared equalization requirement; the narrower searchlight beam (half-angle 0.34) obscures more towers, and the counterweight telegraph is tighter (2.4 s warning). Completion requires every tower's gauge green and confirmed, while the spotlight and counterweights keep pressure on the player.
+
+### Stage 5 — Master Convergence (Final Multi-Node Puzzle)
+
+Stage 5 scales the equalization puzzle up to six symmetric towers on the full terrace layout (TOWER_SLOTS[6]): **West Pavilion** (20°), **Jade Terrace** (70°), **Imperial Spire** (15°), **Lotus Watch** (65°), **Cloud Gate** (5°) and **East Pavilion** (85°). One shared **52 kt** target is required; each node has a unique 5°-grid solution (55°, 45°, 40°, 30°, 25° and 10°) with a combined spread of about 2.0 kt (within the 3.0 kt bound), and the equalization plaque shows six node chips. Completion requires all six gauges green, confirmed and within the 3.0 kt spread, while the sweeping beam and six cracking counterweights keep pressure on the player.
 
 | Input | Action |
 | :--- | :--- |
