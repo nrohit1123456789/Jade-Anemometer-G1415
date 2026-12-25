@@ -383,6 +383,57 @@ button:focus-visible {
   font-size: clamp(0.75rem, 1.5vw, 0.85rem);
 }
 
+/* --------------------------- success screen ------------------------------ */
+
+.success-readings {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: rgba(15, 44, 37, 0.65);
+}
+
+.success-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.success-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(124, 240, 195, 0.18);
+  color: var(--jade);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.success-name {
+  flex: 1;
+  color: var(--cream);
+  font-weight: 600;
+  text-align: left;
+}
+
+.success-value {
+  color: var(--jade);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.success-target {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 kbd {
   display: inline-block;
   padding: 2px 6px;

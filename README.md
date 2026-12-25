@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 9 - Level 1 Design** builds Stage 1 as a single-screen introductory two-node puzzle that teaches rotor adjustment and equalizing wind-speed gauges, building on the Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 10 - Level 1 Completion** adds win-condition detection requiring all wind-speed gauges to be equalized in the green band, with a success screen offering next-stage, restart and menu options, building on the Phase 9 Level 1 tutorial, Phase 8 rotor controls, Phase 7 tower selection, Phase 6 wind speed system, Phase 5 anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -55,6 +55,8 @@ A 0°–90° angle indicator track in the control bar and on the canvas selectio
 ### Stage 1 — Garden Introduction (Tutorial)
 
 Stage 1 is a single-screen puzzle with two symmetric anemometer nodes (West at 15°, East at 75°) sharing one **35 kt** target. A color-coded balance bridge between the rotors shows both live readings and their difference, turning jade when the gauges are equalized. A four-step tutorial coach guides players through selecting a node, turning the rotor, matching both gauges to the shared reading, and confirming both nodes; it can be hidden or restored at any time.
+
+**Completion:** a stage is won only when every required gauge is green and locked in; in Stage 1 the two readings must also be equalized within the green tolerance. Partial progress is reported after each confirmation (`1 / 2 balanced`). Winning unlocks a success screen with the final gauge readings and **Next Stage**, **Restart Stage** and **Main Menu** buttons (`Enter` advances, `R` restarts, `Esc` returns to the menu), accompanied by a synthesized victory chord.
 
 | Input | Action |
 | :--- | :--- |

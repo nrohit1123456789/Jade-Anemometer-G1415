@@ -7,6 +7,7 @@
   'use strict';
 
   var JA = (global.JadeAnemometer = global.JadeAnemometer || {});
+  var Audio = JA.Audio;
 
   function Game(options) {
     this.canvasManager = new JA.CanvasManager(options.canvas);
@@ -14,6 +15,7 @@
     this.onPlayerStateChange = options.onPlayerStateChange || function () {};
     this.onTowersChange = options.onTowersChange || function () {};
     this.onHUDChange = options.onHUDChange || function () {};
+    this.onWin = options.onWin || function () {};
     this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
@@ -126,6 +128,41 @@
     this.player.reset();
     this.onTowersChange(this.towers);
     this.setState(JA.STATE.PLAYING);
+  };
+
+  /** Check whether every required gauge is equalized and locked in. */
+  Game.prototype.evaluateCompletion = function () {
+    if (this.state !== JA.STATE.PLAYING || !this.towers.length) return false;
+    var equalize = this.towers.length === 2 && this.towers[0].equalize;
+    var statuses = this.towers.map(function (t) {
+      return JA.Wind.status(t);
+    });
+    var aligned = this.towers.every(function (t, i) {
+      return t.calibrated && statuses[i].level === 'green';
+    });
+    if (!aligned) return false;
+
+    var speeds = statuses.map(function (s) { return s.speed; });
+    var spread = Math.max.apply(null, speeds) - Math.min.apply(null, speeds);
+    if (equalize && spread > JA.CALIBRATION.greenTolerance * 2) return false;
+
+    this.winSummary = {
+      level: this.selectedLevel,
+      equalize: equalize,
+      spread: Math.round(spread * 10) / 10,
+      readings: this.towers.map(function (t, i) {
+        return {
+          name: t.name,
+          speed: statuses[i].speed,
+          target: statuses[i].target,
+          delta: statuses[i].delta
+        };
+      })
+    };
+    Audio.play('victory');
+    this.setState(JA.STATE.WON);
+    this.onWin(this.winSummary);
+    return true;
   };
 
   Game.prototype.restartLevel = function () {

@@ -175,6 +175,31 @@
       </div>
     </section>
 
+    <!-- Level 1 / stage completion success screen -->
+    <section id="success-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="success-title">
+      <div class="menu-card">
+        <p id="success-eyebrow" class="eyebrow">Stage Cleared</p>
+        <h2 id="success-title">Garden in Balance</h2>
+        <p id="success-subtitle" class="subtitle">All required wind-speed gauges are equalized.</p>
+        <div id="success-readings" class="success-readings" aria-label="Final gauge readings"></div>
+        <div class="menu-actions">
+          <button id="success-next" class="btn btn-primary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">▶</span>
+            <span class="btn-label">Next Stage</span>
+          </button>
+          <button id="success-replay" class="btn btn-secondary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">↻</span>
+            <span class="btn-label">Restart Stage</span>
+          </button>
+          <button id="success-menu" class="btn btn-ghost" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">⌂</span>
+            <span class="btn-label">Main Menu</span>
+          </button>
+        </div>
+        <p class="hint">Press <kbd>Enter</kbd> for the next stage · <kbd>R</kbd> to restart</p>
+      </div>
+    </section>
+
     <!-- Interactive tower control bar shown during gameplay -->
     <div id="player-bar" class="player-bar hidden" aria-label="Tower controls">
       <div class="player-info">

@@ -19,6 +19,7 @@
     MENU: 'MENU',
     PLAYING: 'PLAYING',
     PAUSED: 'PAUSED',
+    WON: 'WON',
     EXITED: 'EXITED'
   });
 

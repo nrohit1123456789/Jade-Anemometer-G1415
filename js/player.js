@@ -165,6 +165,7 @@
   };
 
   Player.prototype.confirm = function () {
+    if (this.game.state !== JA.STATE.PLAYING) return false;
     var tower = this.selected();
     if (!tower) {
       this.flash('Select a tower first', 1.4);
@@ -177,11 +178,17 @@
     }
     if (this.gaugeState(tower) === 'green') {
       tower.calibrated = true;
-      var allDone = this.towers().every(function (t) { return t.calibrated; });
-      this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
-      this.flash(tower.name + ' calibrated!', 1.6);
       Audio.play('calibrate');
+      var doneCount = this.towers().filter(function (t) { return t.calibrated; }).length;
+      var allDone = doneCount === this.towers().length;
+      this.setState(allDone ? PS.COMPLETE : PS.CALIBRATED);
+      if (allDone) {
+        this.flash('All gauges equalized — stage complete!', 1.8);
+      } else {
+        this.flash(tower.name + ' equalized · ' + doneCount + ' / ' + this.towers().length + ' nodes balanced', 1.6);
+      }
       this.syncHUD();
+      this.game.evaluateCompletion();
       return true;
     }
     this.flash('Not aligned — match the green target', 1.7);

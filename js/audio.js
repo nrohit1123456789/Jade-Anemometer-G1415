@@ -71,6 +71,7 @@
       confirm: [659.25, 0.14],
       calibrate: [783.99, 0.18],
       error: [220, 0.14],
+      victory: [783.99, 0.30],
       exit: [329.63, 0.20]
     };
     var spec = notes[name] || notes.click;
@@ -97,6 +98,12 @@
     }
     if (name === 'exit') {
       tone(spec[0] * 0.75, now + 0.10, 0.22, 0.04, 'sine');
+    }
+    if (name === 'victory') {
+      var chord = [523.25, 659.25, 783.99, 1046.50];
+      for (var i = 0; i < chord.length; i++) {
+        tone(chord[i], now + i * 0.09, 0.34, 0.055, 'triangle');
+      }
     }
   };
 

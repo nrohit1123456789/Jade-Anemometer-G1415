@@ -40,7 +40,8 @@
         levels: document.getElementById('levels-screen'),
         exitConfirm: document.getElementById('exit-screen'),
         farewell: document.getElementById('farewell-screen'),
-        pause: document.getElementById('pause-screen')
+        pause: document.getElementById('pause-screen'),
+        success: document.getElementById('success-screen')
       },
       play: document.getElementById('play-button'),
       instructions: document.getElementById('instructions-button'),
@@ -65,7 +66,14 @@
       tutorialTitle: document.getElementById('tutorial-title'),
       tutorialBody: document.getElementById('tutorial-body'),
       tutorialDots: document.getElementById('tutorial-dots'),
-      tutorialToggle: document.getElementById('tutorial-toggle')
+      tutorialToggle: document.getElementById('tutorial-toggle'),
+      successTitle: document.getElementById('success-title'),
+      successEyebrow: document.getElementById('success-eyebrow'),
+      successSubtitle: document.getElementById('success-subtitle'),
+      successReadings: document.getElementById('success-readings'),
+      successNext: document.getElementById('success-next'),
+      successReplay: document.getElementById('success-replay'),
+      successMenu: document.getElementById('success-menu')
     };
 
     var activeModal = null;
@@ -112,6 +120,9 @@
       },
       onHUDChange: function () {
         updateTutorial();
+      },
+      onWin: function (summary) {
+        populateSuccess(summary);
       }
     });
 
@@ -164,15 +175,47 @@
       var step = tutorialStepIndex();
       if (step < 0) return;
       var data = TUTORIAL_STEPS[step];
+      var done = game.towers.filter(function (t) { return t.calibrated; }).length;
       ui.tutorial.dataset.step = String(Math.min(step + 1, 4));
       ui.tutorialStep.textContent = step === 4 ? 'COMPLETE' : 'STEP ' + (step + 1) + ' / 4';
       ui.tutorialTitle.textContent = data.title;
-      ui.tutorialBody.textContent = data.body;
+      ui.tutorialBody.textContent = (step === 2 || step === 3)
+        ? data.body + ' (' + done + ' / ' + game.towers.length + ' balanced)'
+        : data.body;
       var dots = ui.tutorialDots.children;
       for (var i = 0; i < dots.length; i++) {
         dots[i].classList.toggle('is-done', i < step || step === 4);
         dots[i].classList.toggle('is-current', i === step && step < 4);
       }
+    }
+
+    /* ------------------------- success screen ---------------------------- */
+
+    function populateSuccess(summary) {
+      if (!summary) return;
+      var isFinal = game.selectedLevel >= JA.LEVELS.length;
+      var level = JA.LEVELS.filter(function (l) { return l.id === summary.level; })[0];
+      ui.successEyebrow.textContent = isFinal ? 'Imperial Trial Complete' : 'Stage ' + summary.level + ' Cleared';
+      ui.successTitle.textContent = summary.equalize ? 'Garden in Balance' : 'Anemometers Calibrated';
+      ui.successSubtitle.textContent = summary.equalize
+        ? 'Both wind-speed gauges are equalized within the green band — maximum spread ' + summary.spread.toFixed(1) + ' kt.'
+        : 'Every required wind-speed gauge is calibrated and aligned.';
+
+      ui.successReadings.innerHTML = '';
+      summary.readings.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'success-row';
+        row.innerHTML =
+          '<span class="success-check" aria-hidden="true">✓</span>' +
+          '<span class="success-name">' + r.name + '</span>' +
+          '<span class="success-value">' + JA.Wind.format(r.speed) + '</span>' +
+          '<span class="success-target">target ' + JA.Wind.format(r.target) + '</span>';
+        ui.successReadings.appendChild(row);
+      });
+
+      ui.successNext.querySelector('.btn-label').textContent = isFinal ? 'All Stages Cleared' : 'Next Stage · ' + (summary.level + 1);
+      ui.successNext.disabled = isFinal;
+      ui.successReplay.querySelector('.btn-label').textContent = 'Restart Stage ' + summary.level;
     }
 
     /* ------------------------- overlay orchestration --------------------- */
@@ -181,6 +224,7 @@
       var visible = null;
       if (game.state === JA.STATE.MENU) visible = activeModal || 'menu';
       else if (game.state === JA.STATE.PAUSED) visible = 'pause';
+      else if (game.state === JA.STATE.WON) visible = 'success';
       else if (game.state === JA.STATE.EXITED) visible = 'farewell';
 
       Object.keys(ui.overlays).forEach(function (key) {
@@ -190,6 +234,7 @@
       ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
       if (game.state !== JA.STATE.PLAYING) stopButtonHold();
+      if (game.state === JA.STATE.WON && game.winSummary) populateSuccess(game.winSummary);
       updateTutorial();
     }
 
@@ -407,6 +452,24 @@
       game.setState(JA.STATE.MENU);
     });
 
+    ui.successNext.addEventListener('click', function () {
+      Audio.play('confirm');
+      activeModal = null;
+      game.startLevel(Math.min(JA.LEVELS.length, game.selectedLevel + 1));
+    });
+
+    ui.successReplay.addEventListener('click', function () {
+      Audio.play('confirm');
+      activeModal = null;
+      game.restartLevel();
+    });
+
+    ui.successMenu.addEventListener('click', function () {
+      Audio.play('close');
+      activeModal = null;
+      game.setState(JA.STATE.MENU);
+    });
+
     /* ---------------------------- keyboard ------------------------------- */
 
     document.addEventListener('keydown', function (event) {
@@ -414,11 +477,29 @@
         if (activeModal) {
           event.preventDefault();
           closeModal();
+        } else if (game.state === JA.STATE.WON) {
+          event.preventDefault();
+          Audio.play('close');
+          game.setState(JA.STATE.MENU);
         } else if (game.state === JA.STATE.PLAYING || game.state === JA.STATE.PAUSED) {
           event.preventDefault();
           game.togglePause();
         }
         return;
+      }
+      if (game.state === JA.STATE.WON) {
+        if (event.key === 'Enter' && game.selectedLevel < JA.LEVELS.length) {
+          event.preventDefault();
+          Audio.play('confirm');
+          game.startLevel(game.selectedLevel + 1);
+          return;
+        }
+        if (event.key === 'r' || event.key === 'R') {
+          event.preventDefault();
+          Audio.play('confirm');
+          game.restartLevel();
+          return;
+        }
       }
       if ((event.key === 'p' || event.key === 'P') && !activeModal) {
         if (game.state === JA.STATE.PLAYING || game.state === JA.STATE.PAUSED) {
