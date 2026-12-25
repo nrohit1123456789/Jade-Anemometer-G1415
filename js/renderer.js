@@ -1227,6 +1227,7 @@
 
   /** Draw subtle wind particles drifting from each tower. */
   Renderer.drawWindParticles = function (ctx, particles, time) {
+    if (!particles || !particles.length) return;
     ctx.save();
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];

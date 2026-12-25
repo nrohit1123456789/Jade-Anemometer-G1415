@@ -16,11 +16,16 @@
     this.onTowersChange = options.onTowersChange || function () {};
     this.onHUDChange = options.onHUDChange || function () {};
     this.onWin = options.onWin || function () {};
+    this.onFail = options.onFail || function () {};
     this.onFrame = options.onFrame || function () {};
     this.playerHUD = options.playerHUD || null;
     this.state = JA.STATE.MENU;
     this.selectedLevel = 1;
     this.time = 0;
+    this.timeRemaining = 0;
+    this.timeLimit = 0;
+    this.failReason = null;
+    this.failSummary = null;
     this.rotorAngle = 0;
     this.lastFrame = 0;
     this.running = false;
@@ -133,6 +138,12 @@
 
   Game.prototype.startLevel = function (levelId) {
     this.setLevel(levelId);
+    var levelCfg = JA.LEVELS.filter(function (l) { return l.id === this.selectedLevel; }, this)[0];
+    this.timeLimit = levelCfg ? (levelCfg.timeLimit || 150) : 150;
+    this.timeRemaining = this.timeLimit;
+    this.failReason = null;
+    this.failSummary = null;
+    this.winSummary = null;
     this.towers = JA.createLevelTowers(this.selectedLevel);
     this.spotlightActive = this.selectedLevel >= JA.SPOTLIGHT.minLevel;
     this.spotlightAngle = 0;
@@ -159,9 +170,14 @@
     this.syncTowers();
     this.hazards.reset();
     this.player.reset();
-    this.onTowersChange(this.towers);
-    this.setState(JA.STATE.PLAYING);
     this.objectiveText = this.objectiveTextForLevel(this.selectedLevel);
+    this.onTowersChange(this.towers);
+    if (this.state === JA.STATE.PLAYING) {
+      // Already playing (restart/level switch) — force UI sync since setState would no-op.
+      this.onStateChange(this.state);
+    } else {
+      this.setState(JA.STATE.PLAYING);
+    }
   };
 
   /** Return a concise objective description for the given stage level. */
@@ -231,13 +247,39 @@
     return true;
   };
 
-  /** Return true when the stage is lost (spread too wide, timeout, etc.). */
+  /** Trigger a stage failure with a reason. */
+  Game.prototype.fail = function (reason, detail) {
+    if (this.state !== JA.STATE.PLAYING) return false;
+    var levelCfg = JA.LEVELS.filter(function (l) { return l.id === this.selectedLevel; }, this)[0];
+    this.failReason = reason || 'The calibration could not be completed.';
+    this.failSummary = {
+      level: this.selectedLevel,
+      reason: this.failReason,
+      detail: detail || '',
+      timeLimit: this.timeLimit,
+      timeRemaining: Math.max(0, this.timeRemaining),
+      hits: this.hazards ? this.hazards.hitCount : 0,
+      maxHits: levelCfg ? (levelCfg.maxHits || 0) : 0
+    };
+    Audio.play('fail');
+    this.setState(JA.STATE.FAILED);
+    this.onFail(this.failSummary);
+    return true;
+  };
+
+  /** Check lose conditions (timeout, too many counterweight hits). */
   Game.prototype.evaluateFailure = function () {
     if (this.state !== JA.STATE.PLAYING || !this.towers.length) return false;
-    Audio.play('fail');
-    this.setState(JA.STATE.MENU);
-    this.onFail();
-    return true;
+    var levelCfg = JA.LEVELS.filter(function (l) { return l.id === this.selectedLevel; }, this)[0];
+    var maxHits = levelCfg ? (levelCfg.maxHits || 0) : 0;
+
+    if (this.timeRemaining <= 0) {
+      return this.fail('Time ran out.', 'The terrace wind shifted before all anemometers were aligned.');
+    }
+    if (maxHits > 0 && this.hazards && this.hazards.hitCount >= maxHits) {
+      return this.fail('Too many counterweight strikes.', 'Unbraced stones struck ' + this.hazards.hitCount + ' times. Brace threatened nodes by selecting them before impact.');
+    }
+    return false;
   };
 
   Game.prototype.restartLevel = function () {
@@ -315,6 +357,14 @@
     this.time += dt;
     this.rotorAngle += JA.SETTINGS.rotorBaseSpeed * dt;
     this.parallax += (this.targetParallax - this.parallax) * Math.min(1, dt * 2.5);
+
+    if (this.state === JA.STATE.PLAYING) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      // Update HUD timer display every frame via onHUDChange hook
+      if (this.onHUDChange) this.onHUDChange();
+      if (this.evaluateFailure()) return;
+    }
+
     this.spotlightActive = (this.state === JA.STATE.PLAYING || this.state === JA.STATE.PAUSED) &&
       this.selectedLevel >= JA.SPOTLIGHT.minLevel;
     if (this.spotlightActive) {
@@ -337,6 +387,7 @@
     }
     this.player.update(dt);
     this.hazards.update(dt);
+    if (this.state === JA.STATE.PLAYING && this.evaluateFailure()) return;
     for (var h = 0; h < this.towers.length; h++) {
       if (this.towers[h].hitFlash > 0) this.towers[h].hitFlash = Math.max(0, this.towers[h].hitFlash - dt);
       if (this.towers[h].braceFlash > 0) this.towers[h].braceFlash = Math.max(0, this.towers[h].braceFlash - dt);

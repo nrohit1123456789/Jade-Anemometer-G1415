@@ -19,6 +19,8 @@
       hud: document.getElementById('hud-top'),
       hudStage: document.getElementById('hud-stage'),
       hudLevel: document.getElementById('hud-level'),
+      hudTime: document.getElementById('hud-time'),
+      hudTimerPill: document.getElementById('hud-timer-pill'),
       hudObjectiveText: document.getElementById('hud-objective-text'),
       playerBar: document.getElementById('player-bar'),
       playerHUD: {
@@ -47,10 +49,13 @@
         exitConfirm: document.getElementById('exit-screen'),
         farewell: document.getElementById('farewell-screen'),
         pause: document.getElementById('pause-screen'),
-        success: document.getElementById('success-screen')
+        success: document.getElementById('success-screen'),
+        failure: document.getElementById('failure-screen'),
+        tutorial: document.getElementById('tutorial-screen')
       },
       play: document.getElementById('play-button'),
       instructions: document.getElementById('instructions-button'),
+      tutorialButton: document.getElementById('tutorial-button'),
       levels: document.getElementById('levels-button'),
       sound: document.getElementById('sound-button'),
       soundIcon: document.getElementById('sound-icon'),
@@ -58,6 +63,11 @@
       menuLevelBadge: document.getElementById('menu-level-badge'),
       exit: document.getElementById('exit-button'),
       instructionsClose: document.getElementById('instructions-close'),
+      tutorialClose: document.getElementById('tutorial-close'),
+      tutorialPrev: document.getElementById('tutorial-prev'),
+      tutorialNext: document.getElementById('tutorial-next'),
+      tutorialProgressText: document.getElementById('tutorial-progress-text'),
+      tutorialContent: document.querySelector('#tutorial-screen .tutorial-content'),
       levelGrid: document.getElementById('level-grid'),
       levelsPlay: document.getElementById('levels-play'),
       levelsClose: document.getElementById('levels-close'),
@@ -80,6 +90,12 @@
       successNext: document.getElementById('success-next'),
       successReplay: document.getElementById('success-replay'),
       successMenu: document.getElementById('success-menu'),
+      failureEyebrow: document.getElementById('failure-eyebrow'),
+      failureTitle: document.getElementById('failure-title'),
+      failureSubtitle: document.getElementById('failure-subtitle'),
+      failureDetails: document.getElementById('failure-details'),
+      failureRetry: document.getElementById('failure-retry'),
+      failureMenu: document.getElementById('failure-menu'),
       hazardBanner: document.getElementById('hazard-banner'),
       hazardIcon: document.getElementById('hazard-icon'),
       hazardName: document.getElementById('hazard-name'),
@@ -114,6 +130,34 @@
       }
     ];
 
+    /* ----------------------- full tutorial screen ------------------------ */
+    var TUTORIAL_PAGES = [
+      { title: 'What is a Jade Anemometer?', body: 'Each tower carries a jade-tablet anemometer. Its rotor angle (0°–90°) controls how much wind the gauge reads. Your job is to tune every tower so its wind-speed gauge lands in the green band at the target reading.' },
+      { title: 'Select a Tower', body: 'Click/tap a tower on the terrace, use the roster buttons, press 1–6 to jump directly, or use W/S/Tab to cycle. The selected tower shows a highlight and its readings appear in the control bar.' },
+      { title: 'Adjust Rotor Angle', body: 'Use A/D or Left/Right arrows to turn the rotor. Hold for smooth movement. You can also use the −/+ buttons, drag on the control area, or use the mouse wheel. Press Shift or toggle Fine mode for 1° precision.' },
+      { title: 'Read the Gauge', body: 'The gauge shows current wind speed vs target. Green = within ±1.5 kt (aligned). Yellow = close. Red = far off. The angle indicator shows 0°–90°.' },
+      { title: 'Confirm Calibration', body: 'When a tower is in the green band, press Space or click Confirm to lock it in. A confirmed tower stays calibrated as long as it remains green. If it drifts out, you must realign it.' },
+      { title: 'Wind-Speed Equalization (Stages 1–3,5)', body: 'Some stages require all towers to match one shared target (52 kt in Stages 2/3/5, 35 kt in Stage 1). Every tower must be green and the spread between towers must be within 3.0 kt before all can be confirmed.' },
+      { title: 'Independent Targets (Stage 4)', body: 'Stage 4 gives each tower its own target. There is no shared spread rule, but every tower must be calibrated to its own green band.' },
+      { title: 'Spotlight & Shadow (Stage 2+)', body: 'A rotating searchlight sweeps the terrace. Towers outside the beam are in shadow: their readings are hidden on the plaque, but the tower still works. You can select and adjust shadowed towers by memory/feel and by watching the control bar when selected.' },
+      { title: 'Cracking Counterweights (Stage 2+)', body: 'Stone counterweights crack above uncalibrated towers. When a warning appears, select that tower to brace it before the timer ends. A braced/selected tower deflects the stone safely. If you ignore it, the stone hits and jolts the rotor angle, costing time and progress.' },
+      { title: 'Win & Lose Conditions', body: 'Win: calibrate every required tower (all green, confirmed; equalization stages also within spread). Lose: run out of time, or take too many unbraced counterweight hits (Stages 2–5 allow 3 hits). The timer is shown in the HUD.' },
+      { title: 'Controls Summary', body: 'Mouse/touch: click tower to select, drag/wheel/± buttons to adjust, Confirm button to lock. Keyboard: 1–6 select tower, W/S/Tab cycle, A/D or ←/→ adjust, Shift=fine, Space=confirm, R=restart, P/Esc=pause, M=mute, Enter=next/retry on end screens.' },
+      { title: 'Strategy Tips', body: 'Start with the easiest tower to read. In equalization stages, bring towers close together before confirming. When a counterweight warning appears, switch to that tower immediately to brace it. Use Fine mode (1°) for final alignment.' }
+    ];
+    var tutorialPage = 0;
+
+    function renderTutorialPage() {
+      if (!ui.tutorialContent) return;
+      var total = TUTORIAL_PAGES.length;
+      if (tutorialPage < 0) tutorialPage = 0;
+      if (tutorialPage >= total) tutorialPage = total - 1;
+      var page = TUTORIAL_PAGES[tutorialPage];
+      ui.tutorialContent.innerHTML = '<h3>' + (tutorialPage + 1) + '. ' + page.title + '</h3><p>' + page.body + '</p>';
+      if (ui.tutorialProgressText) ui.tutorialProgressText.textContent = 'Step ' + (tutorialPage + 1) + ' of ' + total;
+      if (ui.tutorialPrev) ui.tutorialPrev.disabled = tutorialPage === 0;
+      if (ui.tutorialNext) ui.tutorialNext.querySelector ? (ui.tutorialNext.textContent = tutorialPage === total - 1 ? 'Done' : 'Next →') : (ui.tutorialNext.textContent = 'Next');
+    }
     var game = new JA.Game({
       canvas: canvas,
       playerHUD: ui.playerHUD,
@@ -131,13 +175,18 @@
         renderRoster(towers);
       },
       onHUDChange: function () {
+        updateTimerHUD();
         updateTutorial();
       },
       onWin: function (summary) {
         populateSuccess(summary);
       },
+      onFail: function (summary) {
+        populateFailure(summary);
+      },
       onFrame: function () {
         updateHazardBanner();
+        updateTimerHUD();
       }
     });
 
@@ -233,12 +282,31 @@
       ui.hazardBar.style.width = pct + '%';
     }
 
+    function formatTime(sec) {
+      sec = Math.max(0, Math.ceil(sec));
+      var m = Math.floor(sec / 60);
+      var s = sec % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function updateTimerHUD() {
+      if (!ui.hudTime) return;
+      var playing = game.state === JA.STATE.PLAYING || game.state === JA.STATE.PAUSED || game.state === JA.STATE.FAILED || game.state === JA.STATE.WON;
+      if (!playing) {
+        ui.hudTime.textContent = '--:--';
+        if (ui.hudTimerPill) ui.hudTimerPill.dataset.urgency = 'normal';
+        return;
+      }
+      ui.hudTime.textContent = formatTime(game.timeRemaining);
+      var urgent = game.timeRemaining <= 15 ? 'critical' : (game.timeRemaining <= 30 ? 'warning' : 'normal');
+      if (ui.hudTimerPill) ui.hudTimerPill.dataset.urgency = urgent;
+    }
+
     /* ------------------------- success screen ---------------------------- */
 
     function populateSuccess(summary) {
       if (!summary) return;
       var isFinal = game.selectedLevel >= JA.LEVELS.length;
-      var level = JA.LEVELS.filter(function (l) { return l.id === summary.level; })[0];
       ui.successEyebrow.textContent = isFinal ? 'Imperial Trial Complete' : 'Stage ' + summary.level + ' Cleared';
       ui.successTitle.textContent = summary.equalize ? 'Garden in Balance' : 'Anemometers Calibrated';
       ui.successSubtitle.textContent = summary.equalize
@@ -257,11 +325,55 @@
         ui.successReadings.appendChild(row);
       });
 
-      ui.successNext.querySelector('.btn-label').textContent = isFinal ? 'All Stages Cleared' : 'Next Stage · ' + (summary.level + 1);
+      ui.successNext.querySelector('.btn-label').textContent = isFinal ? 'All Stages Cleared' : 'Next Stage → ' + (summary.level + 1);
       ui.successNext.disabled = isFinal;
       ui.successReplay.querySelector('.btn-label').textContent = 'Restart Stage ' + summary.level;
     }
 
+    function populateFailure(summary) {
+      if (!summary) return;
+      var levelCfg = JA.LEVELS.filter(function (l) { return l.id === summary.level; })[0];
+      var levelName = levelCfg ? levelCfg.name : ('Stage ' + summary.level);
+      ui.failureEyebrow.textContent = 'Stage ' + summary.level + ' Failed';
+      ui.failureTitle.textContent = 'The Garden Falls Out of Balance';
+      ui.failureSubtitle.textContent = summary.reason + (summary.detail ? ' ' + summary.detail : '');
+
+      ui.failureDetails.innerHTML = '';
+      var rows = [
+        { label: 'Stage', value: levelName },
+        { label: 'Time left', value: formatTime(summary.timeRemaining) + ' / ' + formatTime(summary.timeLimit) }
+      ];
+      if (summary.maxHits > 0) {
+        rows.push({ label: 'Counterweight hits', value: String(summary.hits) + ' / ' + String(summary.maxHits) });
+      }
+      rows.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'success-row';
+        row.innerHTML =
+          '<span class="success-check" aria-hidden="true">•</span>' +
+          '<span class="success-name">' + r.label + '</span>' +
+          '<span class="success-value">' + r.value + '</span>' +
+          '<span class="success-target"></span>';
+        ui.failureDetails.appendChild(row);
+      });
+
+      if (game.towers && game.towers.length) {
+        game.towers.forEach(function (t) {
+          var reading = JA.Puzzle.readingOf(t);
+          var ok = t.calibrated && reading.level === 'green';
+          var row = document.createElement('div');
+          row.className = 'success-row';
+          row.innerHTML =
+            '<span class="success-check" aria-hidden="true" style="color:' + (ok ? '#7cf0c3' : '#e8cc86') + '">' + (ok ? '✓' : '○') + '</span>' +
+            '<span class="success-name">' + t.name + '</span>' +
+            '<span class="success-value">' + JA.Wind.format(reading.speed) + '</span>' +
+            '<span class="success-target">' + (ok ? 'calibrated' : ('target ' + JA.Wind.format(reading.target))) + '</span>';
+          ui.failureDetails.appendChild(row);
+        });
+      }
+
+      ui.failureRetry.querySelector('.btn-label').textContent = 'Retry Stage ' + summary.level;
+    }
     /* ------------------------- overlay orchestration --------------------- */
 
     function syncUI() {
@@ -269,6 +381,7 @@
       if (game.state === JA.STATE.MENU) visible = activeModal || 'menu';
       else if (game.state === JA.STATE.PAUSED) visible = 'pause';
       else if (game.state === JA.STATE.WON) visible = 'success';
+      else if (game.state === JA.STATE.FAILED) visible = 'failure';
       else if (game.state === JA.STATE.EXITED) visible = 'farewell';
 
       Object.keys(ui.overlays).forEach(function (key) {
@@ -278,7 +391,10 @@
       ui.playerBar.classList.toggle('hidden', game.state !== JA.STATE.PLAYING && game.state !== JA.STATE.PAUSED);
       ui.pauseButton.setAttribute('aria-label', game.state === JA.STATE.PAUSED ? 'Resume game' : 'Pause game');
       if (game.state !== JA.STATE.PLAYING) stopButtonHold();
+      if (ui.hudObjectiveText) ui.hudObjectiveText.textContent = game.objectiveText || game.objectiveTextForLevel(game.selectedLevel) || '';
       if (game.state === JA.STATE.WON && game.winSummary) populateSuccess(game.winSummary);
+      if (game.state === JA.STATE.FAILED && game.failSummary) populateFailure(game.failSummary);
+      updateTimerHUD();
       updateTutorial();
       updateHazardBanner();
     }
@@ -421,6 +537,32 @@
       closeModal();
     });
 
+    ui.tutorialButton.addEventListener('click', function () {
+      tutorialPage = 0;
+      renderTutorialPage();
+      openModal('tutorial');
+    });
+
+    ui.tutorialClose.addEventListener('click', function () {
+      closeModal();
+    });
+
+    ui.tutorialPrev.addEventListener('click', function () {
+      tutorialPage = Math.max(0, tutorialPage - 1);
+      renderTutorialPage();
+      Audio.play('click');
+    });
+
+    ui.tutorialNext.addEventListener('click', function () {
+      if (tutorialPage >= TUTORIAL_PAGES.length - 1) {
+        closeModal();
+        return;
+      }
+      tutorialPage = Math.min(TUTORIAL_PAGES.length - 1, tutorialPage + 1);
+      renderTutorialPage();
+      Audio.play('click');
+    });
+
     ui.levels.addEventListener('click', function () {
       openModal('levels');
     });
@@ -515,6 +657,18 @@
       game.setState(JA.STATE.MENU);
     });
 
+    ui.failureRetry.addEventListener('click', function () {
+      Audio.play('confirm');
+      activeModal = null;
+      game.restartLevel();
+    });
+
+    ui.failureMenu.addEventListener('click', function () {
+      Audio.play('close');
+      activeModal = null;
+      game.setState(JA.STATE.MENU);
+    });
+
     /* ---------------------------- keyboard ------------------------------- */
 
     document.addEventListener('keydown', function (event) {
@@ -522,7 +676,7 @@
         if (activeModal) {
           event.preventDefault();
           closeModal();
-        } else if (game.state === JA.STATE.WON) {
+        } else if (game.state === JA.STATE.WON || game.state === JA.STATE.FAILED) {
           event.preventDefault();
           Audio.play('close');
           game.setState(JA.STATE.MENU);
@@ -540,6 +694,14 @@
           return;
         }
         if (event.key === 'r' || event.key === 'R') {
+          event.preventDefault();
+          Audio.play('confirm');
+          game.restartLevel();
+          return;
+        }
+      }
+      if (game.state === JA.STATE.FAILED) {
+        if (event.key === 'Enter' || event.key === 'r' || event.key === 'R') {
           event.preventDefault();
           Audio.play('confirm');
           game.restartLevel();

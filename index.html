@@ -32,6 +32,10 @@
           <span class="hud-label">Light</span>
           <span id="hud-light-value" class="hud-value">In beam</span>
         </div>
+        <div class="hud-pill" id="hud-timer-pill">
+          <span class="hud-label">Time</span>
+          <span id="hud-time" class="hud-value">2:00</span>
+        </div>
       </div>
       <div id="hud-objectives" class="hud-objectives">
         <span class="hud-objective-label">Objective</span>
@@ -56,13 +60,12 @@
     <!-- Stage 1 step-by-step tutorial coach -->
     <aside id="tutorial-coach" class="tutorial-coach hidden" aria-live="polite" aria-label="Level 1 tutorial">
       <div class="tutorial-head">
-        <span id="tutorial-step" class="tutorial-step">STEP 1 / 6</span>
+        <span id="tutorial-step" class="tutorial-step">STEP 1 / 4</span>
         <strong id="tutorial-title" class="tutorial-title">Select an anemometer node</strong>
         <button id="tutorial-toggle" class="tutorial-toggle" type="button" aria-label="Hide tutorial guide">Hide</button>
       </div>
       <p id="tutorial-body" class="tutorial-body">Click either jade tower or press 1 / 2 to choose a node.</p>
       <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true">
-        <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
         <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
         <span class="tutorial-dot"></span><span class="tutorial-dot"></span>
       </div>
@@ -101,6 +104,10 @@
           <button id="instructions-button" class="btn btn-secondary" type="button">
             <span class="btn-icon-glyph" aria-hidden="true">✧</span>
             <span class="btn-label">Instructions</span>
+          </button>
+          <button id="tutorial-button" class="btn btn-secondary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">?</span>
+            <span class="btn-label">Tutorial</span>
           </button>
           <button id="levels-button" class="btn btn-secondary" type="button">
             <span class="btn-icon-glyph" aria-hidden="true">▤</span>
@@ -237,6 +244,26 @@
       </div>
     </section>
 
+    <!-- Stage failure screen -->
+    <section id="failure-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="failure-title">
+      <div class="menu-card">
+        <p id="failure-eyebrow" class="eyebrow">Stage Failed</p>
+        <h2 id="failure-title">The Garden Falls Out of Balance</h2>
+        <p id="failure-subtitle" class="subtitle">The wind could not be brought into harmony in time.</p>
+        <div id="failure-details" class="success-readings" aria-label="Failure details"></div>
+        <div class="menu-actions">
+          <button id="failure-retry" class="btn btn-primary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">↺</span>
+            <span class="btn-label">Retry Stage</span>
+          </button>
+          <button id="failure-menu" class="btn btn-secondary" type="button">
+            <span class="btn-icon-glyph" aria-hidden="true">⌂</span>
+            <span class="btn-label">Main Menu</span>
+          </button>
+        </div>
+        <p class="hint">Press <kbd>R</kbd> or <kbd>Enter</kbd> to retry · <kbd>Esc</kbd> for menu</p>
+      </div>
+    </section>
     <!-- Interactive tower control bar shown during gameplay -->
     <div id="player-bar" class="player-bar hidden" aria-label="Tower controls">
       <div class="player-info">

@@ -1399,3 +1399,12 @@ kbd {
     transition: none;
   }
 }
+
+/* Timer urgency */
+#hud-timer-pill[data-urgency="warning"] .hud-value { color: #f2d99b; }
+#hud-timer-pill[data-urgency="critical"] .hud-value { color: #e87e71; text-shadow: 0 0 10px rgba(232,126,113,0.45); }
+
+/* Failure screen tweaks */
+#failure-screen .menu-card { border-color: rgba(232, 126, 113, 0.35); }
+#failure-screen .eyebrow { color: #e8b07a; }
+#failure-screen .success-check { color: #e8cc86; }

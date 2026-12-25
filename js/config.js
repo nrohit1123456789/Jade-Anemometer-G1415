@@ -20,6 +20,7 @@
     PLAYING: 'PLAYING',
     PAUSED: 'PAUSED',
     WON: 'WON',
+    FAILED: 'FAILED',
     EXITED: 'EXITED'
   });
 
@@ -74,11 +75,11 @@
 
   /** Stages available in the level selection menu. */
   JA.LEVELS = Object.freeze([
-    { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
-    { id: 2, name: 'Terrace Equilibrium', difficulty: 'Moderate', towers: 3, description: 'Equalize three nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
-    { id: 3, name: 'Terrace Convergence', difficulty: 'Hard', towers: 4, description: 'Equalize four nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
-    { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, description: 'Spotlight and counterweights combine across a wider terrace.' },
-    { id: 5, name: 'Master Convergence', difficulty: 'Master', towers: 6, description: 'Equalize six nodes to one shared 52 kt target under the sweeping beam and cracking counterweights.' }
+    { id: 1, name: 'Garden Introduction', difficulty: 'Easy', towers: 2, timeLimit: 120, maxHits: 0, description: 'Twin anemometer nodes: turn the rotors and equalize both wind gauges.' },
+    { id: 2, name: 'Terrace Equilibrium', difficulty: 'Moderate', towers: 3, timeLimit: 150, maxHits: 3, description: 'Equalize three nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
+    { id: 3, name: 'Terrace Convergence', difficulty: 'Hard', towers: 4, timeLimit: 180, maxHits: 3, description: 'Equalize four nodes to one reading under the sweeping beam while bracing cracking counterweights.' },
+    { id: 4, name: 'Imperial Wind Challenge', difficulty: 'Hard', towers: 5, timeLimit: 180, maxHits: 3, description: 'Spotlight and counterweights combine across a wider terrace.' },
+    { id: 5, name: 'Master Convergence', difficulty: 'Master', towers: 6, timeLimit: 210, maxHits: 3, description: 'Equalize six nodes to one shared 52 kt target under the sweeping beam and cracking counterweights.' }
   ]);
 
   /** Jade, stone and imperial gold palette (consistent 2D vector style). */
