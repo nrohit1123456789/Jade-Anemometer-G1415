@@ -129,8 +129,11 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  /** Deterministic wind-speed formula used for calibration. */
+  /** Neutral-config helper retained for decorative or standalone rotors. */
   JA.windSpeedFor = function (baseWind, angle) {
+    if (JA.Wind) {
+      return JA.Wind.speed({ baseWind: baseWind, windConfig: { exposure: 1, stageWind: 1, sensitivity: 0.8 } }, angle);
+    }
     return clamp(baseWind + (angle - 45) * 0.8, 0, 100);
   };
 
@@ -141,25 +144,32 @@
     var towers = [];
     for (var i = 0; i < count; i++) {
       var baseWind = 30 + ((i * 13 + levelId * 7) % 45);
-      var solutionAngle = 25 + ((i * 17 + levelId * 11) % 50);
-      var target = clamp(Math.round(JA.windSpeedFor(baseWind, solutionAngle)), 5, 95);
-      var offset = (i % 2 === 0 ? -1 : 1) * (18 + (i * 3 + levelId) % 10);
-      var startAngle = clamp(solutionAngle + offset, 0, 90);
-      towers.push({
+      var config = JA.Wind.makeConfig(slots[i], i, levelId);
+      var tower = {
         id: i + 1,
         name: TOWER_NAMES[i],
         x: slots[i].x,
         y: slots[i].y,
         scale: slots[i].scale,
         baseWind: baseWind,
-        target: target,
-        angle: Math.round(startAngle / 5) * 5,
+        windConfig: config,
+        target: 50,
+        angle: 45,
         speed: 0.45 + i * 0.05,
-        spin: (Math.round(startAngle / 5) * 5 * Math.PI) / 180,
+        spin: 0,
         spinRate: 0,
         tilt: 0,
         calibrated: false
-      });
+      };
+      // Target is an exact reading on the 5-degree adjustment grid, so every
+      // tower is solvable with coarse keys/buttons as well as 1-degree fine steps.
+      var solutionAngle = 25 + ((i * 3 + levelId * 2) % 10) * 5;
+      tower.target = clamp(Math.round(JA.Wind.speed(tower, solutionAngle)), 5, 95);
+      var offset = (i % 2 === 0 ? -1 : 1) * (18 + (i * 3 + levelId) % 10);
+      var startAngle = clamp(Math.round((solutionAngle + offset) / 5) * 5, 0, 90);
+      tower.angle = startAngle;
+      tower.spin = (startAngle * Math.PI) / 180;
+      towers.push(tower);
     }
     return towers;
   };

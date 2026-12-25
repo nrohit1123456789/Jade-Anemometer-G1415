@@ -84,10 +84,11 @@
   };
 
   Game.prototype.decorativeTowers = function () {
-    return JA.TOWERS.map(function (t) {
+    return JA.TOWERS.map(function (t, i) {
       return {
         x: t.x, y: t.y, scale: t.scale, angle: t.angle, speed: t.speed,
         target: t.target, baseWind: t.baseWind, name: t.name,
+        windConfig: JA.Wind.makeConfig({ x: t.x, y: t.y, scale: t.scale }, i, 1),
         spin: (t.angle * Math.PI) / 180, tilt: 0, spinRate: 0, calibrated: false
       };
     });
@@ -178,7 +179,7 @@
 
     for (var t = 0; t < this.towers.length; t++) {
       var tower = this.towers[t];
-      var wind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+      var wind = JA.Wind.speed(tower, tower.angle);
       var A = JA.ANEMOMETER;
       var gust = Math.sin(this.time * 1.7 + t * 1.3) * A.gustAmplitude;
       tower.spinRate = A.minSpin + wind * A.windSpinScale + gust;

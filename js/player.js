@@ -56,14 +56,15 @@
   };
 
   Player.prototype.windSpeed = function (tower) {
-    return JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+    return JA.Wind.speed(tower, tower.angle);
+  };
+
+  Player.prototype.windStatus = function (tower) {
+    return JA.Wind.status(tower, this.windSpeed(tower));
   };
 
   Player.prototype.gaugeState = function (tower) {
-    var delta = Math.abs(this.windSpeed(tower) - tower.target);
-    if (delta <= C.greenTolerance) return 'green';
-    if (delta <= C.yellowTolerance) return 'yellow';
-    return 'red';
+    return this.windStatus(tower).level;
   };
 
   Player.prototype.hitTest = function (pt) {
@@ -254,11 +255,20 @@
     hud.angle.textContent = tower ? Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) : '--°';
 
     var active = tower || this.towers()[0];
-    hud.wind.textContent = tower ? Math.round(this.windSpeed(tower)) + ' kt' : '--';
-    hud.target.textContent = active ? Math.round(active.target) + ' kt' : '--';
-    hud.gauge.dataset.level = tower ? this.gaugeState(tower) : 'neutral';
-    hud.gauge.textContent = tower
-      ? (this.gaugeState(tower) === 'green' ? '✓ Aligned' : 'Adjust rotor')
+    var status = tower ? this.windStatus(tower) : null;
+    var ambient = active ? JA.Wind.ambient(active) : 0;
+    var topWind = document.getElementById('hud-wind');
+    if (topWind) {
+      topWind.textContent = status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient);
+      topWind.dataset.level = status ? status.level : 'neutral';
+    }
+    hud.wind.textContent = status ? JA.Wind.format(status.speed) : JA.Wind.format(ambient);
+    hud.target.textContent = active ? JA.Wind.format(active.target) : '--';
+    hud.gauge.dataset.level = status ? status.level : 'neutral';
+    hud.gauge.textContent = status
+      ? (status.level === 'green'
+        ? '✓ Aligned (' + JA.Wind.formatDelta(status.delta) + ')'
+        : JA.Wind.formatDelta(status.delta) + (status.delta > 0 ? ' ↓' : ' ↑'))
       : 'No selection';
     hud.confirm.disabled = !tower || tower.calibrated;
     hud.down.disabled = !tower || tower.calibrated;

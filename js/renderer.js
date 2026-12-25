@@ -710,28 +710,44 @@
     line(ctx, -37, -64, 37, -64, P.goldDim, 1);
     line(ctx, -34, -112, 34, -112, P.goldDim, 1);
 
-    // Wind-speed gauge tablet mounted on the column face
+    // Wind-speed gauge tablet mounted on the column face.
     var gx = 0;
     var gy = -88;
-    roundedRect(ctx, gx - 23, gy - 17, 46, 34, 5, P.stoneDeep, P.gold, 1.4);
-    ctx.strokeStyle = 'rgba(232, 204, 134, 0.45)';
+    var status = JA.Wind.status(tower);
+    var gaugeColors = { green: P.jadeBright, yellow: P.gold, red: '#e87e71' };
+    var gaugeColor = gaugeColors[status.level];
+    roundedRect(ctx, gx - 26, gy - 21, 52, 40, 5, P.stoneDeep, gaugeColor, 1.4);
+
+    // Semicircular 0-100 kt scale with target green band (±1.5 kt).
+    var dialY = gy + 7;
+    var dialR = 16;
+    ctx.strokeStyle = 'rgba(232, 204, 134, 0.35)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(gx, gy + 9, 15, Math.PI, 0);
+    ctx.arc(gx, dialY, dialR, Math.PI, 0);
     ctx.stroke();
-    // Target band (jade) and live needle (gold)
-    ctx.strokeStyle = P.jadeMid;
-    ctx.lineWidth = 3;
+    var cal = JA.CALIBRATION;
+    var greenStart = Math.PI + Math.PI * Math.max(0, (tower.target - cal.greenTolerance) / 100);
+    var greenEnd = Math.PI + Math.PI * Math.min(1, (tower.target + cal.greenTolerance) / 100);
+    ctx.strokeStyle = P.jadeBright;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(gx, gy + 9, 15, Math.PI + Math.PI * (tower.target / 100), Math.PI + Math.PI * ((tower.target + 12) / 100));
+    ctx.arc(gx, dialY, dialR, greenStart, greenEnd);
     ctx.stroke();
-    var wind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
-    var needle = Math.PI + Math.PI * Math.max(0, Math.min(1, wind / 100));
-    line(ctx, gx, gy + 9, gx + Math.cos(needle) * 13, gy + 9 + Math.sin(needle) * 13, P.gold, 1.8);
-    ctx.fillStyle = P.gold;
+    // Needle follows the exact calculated wind speed.
+    var needle = Math.PI + Math.PI * status.fraction;
+    line(ctx, gx, dialY, gx + Math.cos(needle) * 13, dialY + Math.sin(needle) * 13, gaugeColor, 2);
+    ctx.fillStyle = P.cream;
     ctx.beginPath();
-    ctx.arc(gx, gy + 9, 2.3, 0, Math.PI * 2);
+    ctx.arc(gx, dialY, 2.3, 0, Math.PI * 2);
     ctx.fill();
+
+    // Live numeric wind reading and target engraved beneath the dial.
+    ctx.fillStyle = gaugeColor;
+    ctx.font = '700 8px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(status.speed) + ' / ' + Math.round(status.target) + ' kt', gx, gy + 17);
+    ctx.textAlign = 'start';
 
     // Imperial eave cap with upturned corners
     polygon(ctx, [[-58, -146], [58, -146], [46, -156], [0, -170], [-46, -156]], P.stoneDark, P.gold, 1.6);
@@ -753,7 +769,7 @@
     // Rotor mast, engraved 0-90 degree dial and wind-driven jade anemometer.
     ctx.fillStyle = P.goldDeep;
     ctx.fillRect(-3, -186, 6, 22);
-    var towerWind = JA.windSpeedFor(tower.baseWind || 50, tower.angle);
+    var towerWind = JA.Wind.speed(tower, tower.angle);
     var dialAngle = Math.max(0, Math.min(90, tower.angle)) / 90 * Math.PI * 0.5;
     ctx.strokeStyle = P.goldDim;
     ctx.lineWidth = 2;
@@ -831,7 +847,8 @@
 
     var tower = player.selected();
     if (!tower) return;
-    var state = player.gaugeState(tower);
+    var windStatus = player.windStatus(tower);
+    var state = windStatus.level;
     var accent = gaugeColor[state];
     var pulse = 0.6 + 0.4 * Math.sin(time * 3.5);
 
@@ -852,9 +869,10 @@
     polygon(ctx, [[tower.x - 9, ay + 9], [tower.x + 9, ay + 9], [tower.x, ay - 3]], accent);
     ctx.globalAlpha = 1;
 
-    // Selection plaque with live angle, wind speed and target.
-    var wind = Math.round(player.windSpeed(tower));
-    var label = tower.name.toUpperCase() + '  ·  ' + Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle) + '  ·  ' + wind + ' / ' + Math.round(tower.target) + ' kt';
+    // Selection plaque with live angle, wind speed, target and signed delta.
+    var wind = Math.round(windStatus.speed);
+    var label = tower.name.toUpperCase() + '  ·  ' + Math.round(tower.angle) + '° ' + JA.compassLabel(tower.angle)
+      + '  ·  ' + wind + ' / ' + Math.round(tower.target) + ' kt  (' + JA.Wind.formatDelta(windStatus.delta) + ')';
     ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
     var tw = ctx.measureText(label).width;
     var pw = tw + 30;
@@ -866,7 +884,7 @@
 
     // Live adjustment readout near the rotor when dragging / adjusting.
     if (player.state === JA.PLAYER_STATE.ADJUSTING || player.dragging) {
-      var readout = Math.round(tower.angle) + '°  →  ' + wind + ' kt';
+      var readout = Math.round(tower.angle) + '°  →  ' + wind + ' kt  (' + JA.Wind.formatDelta(windStatus.delta) + ')';
       ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
       var rw = ctx.measureText(readout).width + 24;
       var rx = Math.max(8, Math.min(W - rw - 8, tower.x - rw / 2));

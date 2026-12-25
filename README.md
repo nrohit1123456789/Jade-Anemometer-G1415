@@ -1,6 +1,6 @@
 # G1415: Jade Anemometer
 
-A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 5 - Jade Anemometer** adds the functional jade-tablet anemometer with wind-driven four-cup rotors, engraved 0°–90° direction dials and compass vanes, building on the Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
+A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 6 - Wind Speed System** adds a deterministic wind-speed calculation tied to rotor angles and per-tower configurations, with live numeric gauges on every tower and HUD, building on the Phase 5 jade-tablet anemometer, Phase 4 player system, Phase 3 main menu and Phase 2 imperial terrace garden.
 
 ## Project Structure
 
@@ -11,6 +11,7 @@ A 2D HTML5 Canvas game set in an ancient imperial terrace garden. **Phase 5 - Ja
 │   └── style.css       # Responsive jade-and-gold layout and UI styling
 ├── js/
 │   ├── config.js       # Logical viewport, palette, states, levels and tuning values
+│   ├── wind.js         # Wind-speed calculation, tower configurations and gauge status
 │   ├── audio.js        # Web Audio API UI chimes and persisted sound preference
 │   ├── canvas.js       # HiDPI canvas sizing and letterboxed scaling
 │   ├── renderer.js     # Layered 2D garden, jade-tablet anemometers and indicators
@@ -46,6 +47,8 @@ Then visit `http://localhost:8145`.
 ### Tower Controls & Jade Anemometer
 
 Each tower carries a jade-tablet anemometer: an engraved N→E 0°–90° dial, a compass direction vane that turns immediately with player input, a live wind gauge needle, and four concave jade cups whose spin rate scales with the measured wind speed.
+
+Wind speed (knots) is computed deterministically from the tower's configuration and rotor angle: `ambient = baseWind × stageWind × exposure`, plus `(angle − 45°) × sensitivity × incidence`. Turning a rotor immediately updates the tower's numeric gauge (`live / target kt`), the green ±1.5 kt target band, the top HUD wind reading, the control bar's signed delta, the selection plaque and cup spin speed.
 
 | Input | Action |
 | :--- | :--- |

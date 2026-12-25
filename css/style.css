@@ -124,6 +124,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+#hud-wind[data-level="green"] { color: var(--jade); }
+#hud-wind[data-level="yellow"] { color: var(--gold); }
+#hud-wind[data-level="red"] { color: #f0b0a6; }
+
 .btn-icon {
   width: 40px;
   height: 40px;
